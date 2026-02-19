@@ -1,0 +1,3656 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>作化作勢 - 完整游戏</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'soluble': '#cce5ff',    // 粉蓝色
+                        'slightly-soluble': '#fff3cd', // 粉黄色
+                        'insoluble': '#f8d7da',  // 粉红色
+                        'dragging': '#e9ecef',
+                        'hint-text': '#4b5563',  // 比黑色浅的灰色
+                        'element': '#2c5282',    // 化学元素风格颜色
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .category-box {
+                @apply border-2 border-gray-300 rounded-lg p-3 transition-all duration-300 shadow-md;
+            }
+            .draggable-item {
+                @apply bg-white p-2 m-2 rounded-xl shadow                    shadow-md cursor-move transition-all duration-200 
+                    flex items-center justify-content: center text-center z-10 text-sm md:text-base 
+                    border-2 border-blue-500; /* 圆方形基础样式 */
+            }
+            .draggable-item.dragging {
+                @apply opacity-70 bg-dragging scale-110 shadow-lg;
+            }
+            .category-title {
+                @apply text-center font-bold mb-3 pb-1 border-b border-gray-300 text-lg;
+            }
+            .timer-warning {
+                @apply text-orange-500;
+            }
+            .timer-danger {
+                @apply text-red-600;
+            }
+            .element-button {
+                @apply
+                    relative overflow-hidden bg-element text-white font-medium py-3 px-6 rounded-lg 
+                    border-2 border-gray-700 shadow-lg transform transition-all duration-300
+                    hover:scale-105 hover:shadow-xl active:scale-95 z-20;
+            }
+            .btn-above {
+                @apply z-50 relative; /* 提高层级确保可点击 */
+            }
+            .back-to-main-btn {
+                @apply
+                    absolute top-2 right-2 py-2 px-4 rounded-lg shadow-md
+                    hover:bg-opacity-100 transition-all z-30 flex items-center gap-2;
+                background-color: rgba(220, 38, 38, 0.8); /* 80%透明度的红色 */
+                color: white;
+            }
+            .back-to-main-btn:hover {
+                background-color: rgba(220, 38, 38, 1); /* 悬停时100%不透明 */
+            }
+            .back-to-main-btn i {
+                @apply text-lg w-6 h-6 flex items-center justify-center; /* 优化图标显示 */
+            }
+        }
+    </style>
+    
+    <style>
+        /* 关卡选择界面 */
+        .start-bg {
+            background: linear-gradient(135deg, #bbdefb 0%, #c8e6c9 100%);
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%234caf50' fill-opacity='0.05' fill-rule='evenodd'/%3E%3C/svg%3E");
+        }
+        
+        /* 彩虹色"化"字动画 */
+        .colorful-char {
+            background: linear-gradient(90deg, #f44336, #ffeb3b, #4caf50, #2196f3, #9c27b0);
+            background-size: 300% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: rainbow 5s ease infinite;
+            display: inline-block;
+        }
+        
+        @keyframes rainbow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .level-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 2rem;
+            position: relative;
+            z-index: 50;
+        }
+        
+        .level-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            border: 4px solid rgba(255, 255, 255, 0.5);
+            position: relative;
+            z-index: 50;
+        }
+        
+        .level-1-btn {
+            background-color: #4299e1;
+        }
+        
+        .level-2-btn {
+            background-color: #9f7aea;
+        }
+        
+        .level-3-btn {
+            background-color: #38b2ac;
+        }
+        
+        .level-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .level-description {
+            margin-top: 1rem;
+            color: #4a5568;
+            font-size: 1rem;
+        }
+        
+        /* 第一关样式 */
+        .lab-bg {
+            background: linear-gradient(135deg, #e0f7fa 0%, #e8f5e9 100%);
+            background-image: radial-gradient(circle at 15% 25%, rgba(33, 150, 243, 0.08) 0%, transparent 25%),
+                            radial-gradient(circle at 85% 75%, rgba(33, 150, 243, 0.08) 0%, transparent 25%);
+        }
+        
+        .fullscreen-game {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            padding: 1rem;
+            box-sizing: border-box;
+        }
+        
+        .game-1-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            position: relative; /* 为返回按钮提供定位上下文 */
+        }
+        
+        #items-container-1, #soluble-container-1, #slightly-container-1, #insoluble-container-1 {
+            min-height: 150px;
+            overflow: auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+        }
+        
+        /* 溶解物样式 - 圆方形小图形 */
+        .draggable-item {
+            user-select: none;
+            -webkit-user-drag: element;
+            touch-action: none;
+            min-width: 120px;
+            max-width: 150px;
+            height: 60px;
+            box-sizing: border-box;
+            word-wrap: break-word;
+            padding: 0.5rem;
+            border-radius: 12px; /* 圆角方形 */
+            border: 2px solid #4299e1;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+        }
+        
+        .draggable-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        
+        .draggable-item.bg-green-100 {
+            background-color: #c6f6d5;
+            border-color: #38a169;
+        }
+        
+        .draggable-item.bg-red-100 {
+            background-color: #fed7d7;
+            border-color: #e53e3e;
+        }
+        
+        /* 弹出分数框 */
+        .score-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        
+        .score-modal.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .score-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        /* 第二关样式 */
+        #game-screen-2 * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', 'Heiti SC', sans-serif;
+        }
+        
+        #game-screen-2 {
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            height: 100vh;
+            color: #fff;
+            position: relative; /* 为返回按钮提供定位上下文 */
+        }
+        
+        #game-screen-2 .game-title, #game-screen-2 .target-title {
+            text-align: center;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+        
+        #game-screen-2 .game-title {
+            font-size: 2.5rem;
+            padding: 1.5rem 0;
+            color: #e94560;
+            text-shadow: 0 0 10px rgba(233, 69, 96, 0.5);
+        }
+        
+        #game-screen-2 .target-title {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: #f8f9fa;
+        }
+        
+        #game-screen-2 .target-type {
+            color: #4cc9f0;
+            text-shadow: 0 0 8px rgba(76, 201, 240, 0.7);
+            font-weight: bold;
+            font-size: 1.7rem;
+        }
+        
+        #game-screen-2 .game-container {
+            position: relative;
+            width: 90vw;
+            height: 60vh;
+            max-width: 1200px;
+            margin: 0 auto;
+            border: 2px solid rgba(76, 201, 240, 0.5);
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(76, 201, 240, 0.2);
+            overflow: hidden;
+            background: rgba(15, 52, 96, 0.3);
+        }
+        
+        /* 小飛機造型 */
+        #game-screen-2 .spaceship {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 40px;
+            z-index: 10;
+        }
+        
+        #game-screen-2 .spaceship::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 10px;
+            width: 40px;
+            height: 20px;
+            background-color: #4cc9f0;
+            border-radius: 10px 10px 0 0;
+        }
+        
+        #game-screen-2 .spaceship::after {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 0;
+            width: 60px;
+            height: 15px;
+            background-color: #16213e;
+            border-radius: 3px;
+        }
+        
+        #game-screen-2 .spaceship .wing {
+            position: absolute;
+            top: 15px;
+            width: 15px;
+            height: 10px;
+            background-color: #e94560;
+        }
+        
+        #game-screen-2 .spaceship .left-wing {
+            left: -10px;
+            border-radius: 5px 0 0 5px;
+        }
+        
+        #game-screen-2 .spaceship .right-wing {
+            right: -10px;
+            border-radius: 0 5px 5px 0;
+        }
+        
+        #game-screen-2 .spaceship .engine {
+            position: absolute;
+            bottom: -8px;
+            left: 22px;
+            width: 16px;
+            height: 8px;
+            background-color: #f7b801;
+            border-radius: 0 0 4px 4px;
+        }
+        
+        #game-screen-2 .score-display {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(26, 26, 46, 0.8);
+            border: 1px solid #4cc9f0;
+            border-radius: 6px;
+            padding: 0.6rem 1.5rem;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #f8f9fa;
+            z-index: 15;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        #game-screen-2 .round-timer {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(26, 26, 46, 0.8);
+            border: 1px solid #e94560;
+            border-radius: 6px;
+            padding: 0.4rem 0.8rem;
+            font-size: 1rem;
+            font-weight: bold;
+            color: #f8f9fa;
+            z-index: 15;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        #game-screen-2 .timer-icon {
+            animation: spin 1s linear infinite;
+            color: #e94560;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        #game-screen-2 .score-icon {
+            color: #4cc9f0;
+        }
+        
+        #game-screen-2 .bubble {
+            position: absolute;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #333;
+            opacity: 0.9;
+            background: #f8f9fa;
+            border: 2px solid #ddd;
+            text-align: center;
+            padding: 0 8px;
+            line-height: 1.3;
+            transition: transform 0.1s ease;
+        }
+        
+        #game-screen-2 .bubble.double-bullet {
+            background: linear-gradient(45deg, #ffd166, #f7b801);
+            color: #333;
+            font-size: 1.2rem;
+            box-shadow: 0 0 15px rgba(247, 184, 1, 0.7);
+            border: 2px solid #f7b801;
+            animation: pulse 1.5s infinite;
+        }
+        
+        #game-screen-2 .bubble.triple-bullet {
+            background: linear-gradient(45deg, #ef476f, #e63946);
+            color: white;
+            font-size: 1.2rem;
+            box-shadow: 0 0 15px rgba(239, 71, 111, 0.7);
+            border: 2px solid #ef476f;
+            animation: pulse 1.2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        #game-screen-2 .bullet {
+            position: absolute;
+            width: 4px;
+            height: 12px;
+            background: #4cc9f0;
+            border-radius: 2px;
+            box-shadow: 0 0 6px rgba(76, 201, 240, 0.8);
+            z-index: 5;
+        }
+        
+        #game-screen-2 .bullet.double {
+            background: #f7b801;
+            box-shadow: 0 0 8px rgba(247, 184, 1, 0.8);
+            width: 5px;
+            height: 14px;
+        }
+        
+        #game-screen-2 .bullet.triple {
+            background: #ef476f;
+            box-shadow: 0 0 10px rgba(239, 71, 111, 0.8);
+            width: 6px;
+            height: 16px;
+        }
+        
+        /* 分數倍數提示標籤 */
+        #game-screen-2 .score-multiplier-tag {
+            position: absolute;
+            color: #4cc9f0;
+            font-weight: bold;
+            font-size: 1.2rem;
+            text-shadow: 0 0 8px rgba(76, 201, 240, 0.7);
+            animation: floatUp 1s ease-out forwards;
+            z-index: 20;
+        }
+        
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-30px); }
+        }
+        
+        /* 扣分提示 */
+        #game-screen-2 .penalty-tag {
+            position: absolute;
+            color: #e94560;
+            font-weight: bold;
+            font-size: 1.2rem;
+            text-shadow: 0 0 8px rgba(233, 69, 96, 0.7);
+            animation: floatDown 1s ease-out forwards;
+            z-index: 20;
+        }
+        
+        @keyframes floatDown {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(30px); }
+        }
+        
+        /* 第二关按钮容器 - 移动端优化 */
+        #game-screen-2 .btn-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin: 1.5rem auto;
+            max-width: 800px;
+            padding: 0 1rem;
+        }
+        
+        #game-screen-2 .movement-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            width: 100%;
+        }
+        
+        #game-screen-2 .game-btn {
+            padding: 0.7rem 1.4rem;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #16213e;
+            color: #fff;
+            border: 1px solid #4cc9f0;
+            flex: 1;
+            min-width: 100px;
+        }
+        
+        #game-screen-2 .game-btn:hover {
+            background: #1a1a2e;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        #game-screen-2 .game-btn:active {
+            transform: translateY(0);
+        }
+        
+        #game-screen-2 .fire-btn {
+            background: #e94560;
+            border-color: #e94560;
+            min-width: 150px;
+        }
+        
+        #game-screen-2 .fire-btn:hover {
+            background: #d03b51;
+        }
+        
+        #game-screen-2 .bullet-boost-indicator {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            background: rgba(26, 26, 46, 0.8);
+            border: 1px solid;
+            border-radius: 6px;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.9rem;
+            font-weight: bold;
+            z-index: 15;
+            display: none;
+        }
+        
+        #game-screen-2 .bullet-boost-indicator.double {
+            color: #f7b801;
+            border-color: #f7b801;
+        }
+        
+        #game-screen-2 .bullet-boost-indicator.triple {
+            color: #ef476f;
+            border-color: #ef476f;
+        }
+        
+        #game-screen-2 .time-up-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(233, 69, 96, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 25;
+            font-size: 3rem;
+            font-weight: bold;
+            color: #fff;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        
+        #game-screen-2 .result-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 52, 96, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            padding: 20px;
+        }
+        
+        #game-screen-2 .modal-content {
+            background: #1a1a2e;
+            padding: 2rem;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #4cc9f0;
+            width: 100%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        #game-screen-2 .result-title {
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            color: #e94560;
+        }
+        
+        #game-screen-2 .final-score-display {
+            font-size: 3rem;
+            margin: 1rem 0;
+            color: #4cc9f0;
+            font-weight: bold;
+        }
+        
+        /* 白灰色表格樣式 */
+        #game-screen-2 .score-details {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5rem 0;
+            background: #f0f0f0;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        
+        #game-screen-2 .score-details th, #game-screen-2 .score-details td {
+            border: 1px solid #d0d0d0;
+            padding: 0.7rem;
+            font-size: 0.9rem;
+            text-align: center;
+            color: #333;
+        }
+        
+        #game-screen-2 .score-details th {
+            background: #e0e0e0;
+            color: #222;
+            font-weight: bold;
+        }
+        
+        #game-screen-2 .score-details tr:nth-child(even) {
+            background: #f8f8f8;
+        }
+        
+        #game-screen-2 .score-details tr:nth-child(odd) {
+            background: #ffffff;
+        }
+        
+        #game-screen-2 .score-details .positive {
+            color: #2e7d32;
+            font-weight: bold;
+        }
+        
+        #game-screen-2 .score-details .negative {
+            color: #c62828;
+            font-weight: bold;
+        }
+        
+        #game-screen-2 .score-details .multiplier {
+            color: #f57c00;
+            font-weight: bold;
+        }
+        
+        #game-screen-2 .score-rule {
+            background: rgba(22, 33, 62, 0.5);
+            border-radius: 6px;
+            padding: 1rem;
+            margin: 1rem 0;
+            text-align: left;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            border: 1px solid rgba(76, 201, 240, 0.3);
+        }
+        
+        #game-screen-2 .score-rule h4 {
+            color: #4cc9f0;
+            margin-bottom: 0.5rem;
+        }
+        
+        #game-screen-2 .final-score-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2rem;
+            margin: 1.5rem 0;
+            padding: 1rem;
+            background: rgba(22, 33, 62, 0.5);
+            border-radius: 6px;
+            border: 1px solid rgba(76, 201, 240, 0.3);
+        }
+        
+        #game-screen-2 .final-score-container h3 {
+            font-size: 1.3rem;
+            color: #f8f9fa;
+        }
+        
+        #game-screen-2 .restart-btn {
+            margin-top: 1.5rem;
+            padding: 0.8rem 2rem;
+            font-size: 1rem;
+            background: #4cc9f0;
+            color: #1a1a2e;
+            border-color: #4cc9f0;
+        }
+        
+        #game-screen-2 .restart-btn:hover {
+            background: #3daee9;
+        }
+        
+        #game-screen-2 .next-level-btn {
+            margin-top: 1.5rem;
+            padding: 0.8rem 2rem;
+            font-size: 1rem;
+            background: #9f7aea;
+            color: white;
+            border-color: #9f7aea;
+        }
+        
+        #game-screen-2 .next-level-btn:hover {
+            background: #8b6bd9;
+        }
+        
+        #game-screen-2 .congrats {
+            font-size: 1.1rem;
+            margin: 1rem 0;
+            color: #f8f9fa;
+        }
+        
+        @media (max-width: 768px) {
+            .back-to-main-btn {
+                padding: 1rem 2rem;
+                font-size: 1rem;
+            }
+            
+            #game-screen-2 .bubble {
+                font-size: 0.8rem;
+                min-width: 45px;
+                min-height: 45px;
+                padding: 5px;
+            }
+            
+            #game-screen-2 .game-title {
+                font-size: 2rem;
+                padding: 1rem 0;
+            }
+            
+            #game-screen-2 .target-title {
+                font-size: 1.2rem;
+            }
+            
+            #game-screen-2 .target-type {
+                font-size: 1.4rem;
+            }
+            
+            #game-screen-2 .game-container {
+                height: 50vh;
+                width: 95vw;
+            }
+            
+            #game-screen-2 .score-display {
+                font-size: 1rem;
+                padding: 0.5rem 1rem;
+            }
+            
+            #game-screen-2 .round-timer {
+                font-size: 0.9rem;
+                padding: 0.3rem 0.7rem;
+                top: 15px;
+                left: 15px;
+            }
+            
+            #game-screen-2 .bullet-boost-indicator {
+                font-size: 0.8rem;
+                padding: 0.3rem 0.7rem;
+                top: 65px;
+                right: 15px;
+            }
+            
+            #game-screen-2 .btn-container {
+                gap: 1rem;
+            }
+            
+            #game-screen-2 .game-btn {
+                padding: 0.8rem 1rem;
+                font-size: 1rem;
+                min-height: 44px;
+            }
+            
+            #game-screen-2 .fire-btn {
+                min-width: 120px;
+            }
+            
+            #game-screen-2 .time-up-overlay {
+                font-size: 2rem;
+            }
+            
+            #game-screen-2 .modal-content {
+                padding: 1.5rem;
+            }
+            
+            #game-screen-2 .result-title {
+                font-size: 1.5rem;
+            }
+            
+            #game-screen-2 .score-details th, #game-screen-2 .score-details td {
+                padding: 0.5rem 0.3rem;
+                font-size: 0.8rem;
+            }
+            
+            #game-screen-2 .final-score-container {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            #game-screen-2 .final-score-display {
+                font-size: 2.5rem;
+            }
+            
+            /* 提高泡泡的触摸区域 */
+            .bubble::after {
+                content: '';
+                position: absolute;
+                top: -10px;
+                left: -10px;
+                right: -10px;
+                bottom: -10px;
+            }
+        }
+        
+        /* 第三关样式 */
+        #game-screen-3 {
+            background: linear-gradient(135deg, #1a0b3e, #2d1b69); 
+            color: #fff; 
+            height: 100vh; 
+            overflow: hidden; 
+            position: relative;
+            transition: background 0.5s ease;
+        }
+        #game-screen-3.success { 
+            background: linear-gradient(135deg, #142d4c, #2c5364);
+        }
+
+        /* 背景装饰 - 化学分子效果 */
+        .molecule {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.03);
+            filter: blur(2px);
+            z-index: 0;
+            animation: float 20s infinite ease-in-out;
+        }
+        @keyframes float {
+            0%,100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(10deg); }
+        }
+
+        /* 标题样式 */
+        .game-title-3 {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 24px;
+            color: #c0fefc;
+            text-shadow: 0 0 15px rgba(192, 254, 252, 0.7);
+            font-weight: bold;
+            position: relative;
+            z-index: 20;
+        }
+
+        /* 节拍指示器 */
+        .beat-indicator {
+            position: absolute;
+            top: 80px;
+            width: 100%;
+            height: 4px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .beat-bar {
+            width: 4px;
+            height: 100%;
+            background: #8b5cf6;
+            border-radius: 2px;
+            transform: scaleY(0.3);
+            transition: transform 0.1s;
+            box-shadow: 0 0 8px rgba(139, 92, 246, 0.6);
+        }
+        .beat-bar.active { 
+            transform: scaleY(1); 
+            background: #c084fc;
+        }
+
+        /* 限时进度条 */
+        .timer-progress {
+            width: 90%;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            margin: 10px auto;
+            overflow: hidden;
+            position: relative;
+            z-index: 10;
+            box-shadow: 0 0 10px rgba(0,0,0,0.2) inset;
+        }
+        .timer-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #06b6d4);
+            transition: width 1s linear;
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.6);
+        }
+
+        /* 得分显示 */
+        .score-display-3 {
+            position: absolute;
+            top: 25px;
+            right: 20px;
+            color: #fde68a;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 0 0 8px rgba(253, 230, 138, 0.8);
+            z-index: 30;
+            background: rgba(30, 17, 68, 0.5);
+            padding: 5px 10px;
+            border-radius: 6px;
+            backdrop-filter: blur(3px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* 化学方程式区域 */
+        .equation-container {
+            width: 90%;
+            height: 120px;
+            margin: 30px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 10;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+        }
+        .equation {
+            font-size: 26px;
+            color: #e0e7ff;
+            text-shadow: 0 0 10px rgba(224, 231, 255, 0.5);
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .reaction-sign {
+            margin: 0 8px;
+            font-size: 24px;
+            color: #fbbf24;
+        }
+        /* 符号空白（气体/沉淀） */
+        .symbol-blank {
+            width: 20px;
+            height: 30px;
+            border: 2px solid #a78bfa;
+            border-radius: 6px;
+            animation: blink 2s infinite;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 2px;
+            margin-bottom: 8px;
+            position: relative;
+            margin-left: -8px;
+            box-shadow: 0 0 10px rgba(167, 139, 250, 0.5);
+        }
+        /* 计量数空白 */
+        .coeff-blank {
+            width: 30px;
+            height: 30px;
+            border: 2px solid #a78bfa;
+            border-radius: 6px;
+            animation: blink 2s infinite;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin-right: -5px;
+            box-shadow: 0 0 10px rgba(167, 139, 250, 0.5);
+        }
+        .blank.success { 
+            background: rgba(16, 185, 129, 0.7); 
+            border-color: #10b981; 
+            animation: pulse 0.5s;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.7);
+        }
+        .blank.error { 
+            background: rgba(239, 68, 68, 0.7); 
+            border-color: #ef4444; 
+            animation: shake 0.5s;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.7);
+        }
+        .checkmark {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #10b981;
+            color: white;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            top: -8px;
+            right: -8px;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
+        }
+        .checkmark.show { display: flex; }
+
+        /* 判定线 */
+        .judge-line {
+            position: absolute;
+            width: 80%;
+            height: 3px;
+            background: #f97316;
+            left: 10%;
+            top: 75%;
+            z-index: 10;
+            box-shadow: 0 0 15px rgba(249, 115, 22, 0.8);
+        }
+
+        /* 胶囊区域 */
+        .capsules-area {
+            width: 80%;
+            height: 250px;
+            margin: 0 auto;
+            position: relative;
+            border-top: 1px dashed rgba(167, 139, 250, 0.3);
+            z-index: 10;
+        }
+        .capsule {
+            width: 45px;
+            height: 60px;
+            border-radius: 30px;
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            transition: top 0.25s linear;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(2px);
+        }
+        .capsule.coeff { 
+            background: rgba(251, 191, 36, 0.8); 
+            color: #371f00; 
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.6);
+        }
+        .capsule.gas { 
+            background: rgba(59, 130, 246, 0.8); 
+            color: white; 
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.6);
+        }
+        .capsule.precipitate { 
+            background: rgba(16, 185, 129, 0.8); 
+            color: white; 
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.6);
+        }
+        .capsule.干扰 { 
+            background: rgba(75, 85, 99, 0.6); 
+            color: #d1d5db; 
+            box-shadow: 0 0 10px rgba(75, 85, 99, 0.5);
+        }
+        .capsule.miss { opacity: 0; transform: scale(0.5); transition: all 0.3s; }
+
+        /* 节奏判定反馈 */
+        .judge-feedback {
+            position: absolute;
+            font-size: 18px;
+            font-weight: bold;
+            opacity: 0;
+            transform: translateY(0);
+            transition: all 0.5s;
+            pointer-events: none;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+        .judge-feedback.perfect { 
+            color: #c084fc; 
+            text-shadow: 0 0 15px rgba(192, 132, 252, 0.8);
+        }
+        .judge-feedback.great { 
+            color: #34d399; 
+            text-shadow: 0 0 15px rgba(52, 211, 153, 0.8);
+        }
+        .judge-feedback.good { 
+            color: #60a5fa; 
+            text-shadow: 0 0 15px rgba(96, 165, 250, 0.8);
+        }
+        .judge-feedback.miss { 
+            color: #f87171; 
+            text-shadow: 0 0 15px rgba(248, 113, 113, 0.8);
+        }
+        .judge-feedback.wrong { 
+            color: #fb7185; 
+            font-weight: bold;
+            text-shadow: 0 0 15px rgba(251, 113, 133, 0.8);
+        }
+        .judge-feedback.show { 
+            opacity: 1; 
+            transform: translateY(-20px);
+        }
+
+        /* 错误提示 */
+        .error-toast {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(30, 41, 59, 0.8);
+            color: #e0e7ff;
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 14px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 20;
+        }
+        .error-toast.show { opacity: 1; }
+
+        /* Game Over 界面 */
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(30, 17, 68, 0.95);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .game-over h1 { 
+            font-size: 48px; 
+            text-shadow: 0 0 20px rgba(192, 132, 252, 0.8);
+            color: #c084fc;
+        }
+        .game-over .final-score { 
+            font-size: 24px; 
+            color: #fde68a;
+            text-shadow: 0 0 10px rgba(253, 230, 138, 0.6);
+        }
+        .game-over button {
+            padding: 10px 25px;
+            background: linear-gradient(45deg, #8b5cf6, #c084fc);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 15px rgba(139, 92, 246, 0.4);
+        }
+        .game-over button:hover { 
+            transform: scale(1.05); 
+            box-shadow: 0 5px 20px rgba(139, 92, 246, 0.6);
+        }
+        .game-over .back-to-levels-btn-3 {
+            background: linear-gradient(45deg, #ef4444, #f87171);
+            margin-top: 10px;
+        }
+        .game-over .back-to-levels-btn-3:hover {
+            box-shadow: 0 5px 20px rgba(239, 68, 68, 0.6);
+        }
+
+        /* 粒子特效 */
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        /* 虚拟角色 - 化学烧杯造型 */
+        .player {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 60px;
+            transition: transform 0.5s;
+            z-index: 10;
+        }
+        .player img { width: 100%; height: 100%; }
+        .player.stumble { transform: translateX(-50%) translateX(20px); }
+
+        /* 试管/烧杯装饰元素 */
+        .lab-decoration {
+            position: absolute;
+            width: 40px;
+            height: 60px;
+            background: rgba(96, 165, 250, 0.2);
+            border: 1px solid rgba(96, 165, 250, 0.4);
+            border-radius: 5px 5px 10px 10px;
+            bottom: 30px;
+            z-index: 5;
+            backdrop-filter: blur(3px);
+        }
+        .lab-decoration:nth-child(1) {
+            left: 10%;
+            height: 70px;
+            background: linear-gradient(to top, rgba(16, 185, 129, 0.3), transparent 80%);
+        }
+        .lab-decoration:nth-child(2) {
+            right: 10%;
+            width: 35px;
+            background: linear-gradient(to top, rgba(251, 191, 36, 0.3), transparent 70%);
+        }
+
+        /* 动画 */
+        @keyframes blink { 0%,100% { opacity: 0.6; box-shadow: 0 0 5px rgba(167, 139, 250, 0.3); } 50% { opacity: 1; box-shadow: 0 0 15px rgba(167, 139, 250, 0.8); } }
+        @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        @keyframes pulse { 0%,100% { transform: scale(1); box-shadow: 0 0 15px rgba(16, 185, 129, 0.7); } 50% { transform: scale(1.05); box-shadow: 0 0 25px rgba(16, 185, 129, 0.9); } }
+    </style>
+</head>
+<body class="min-h-screen p-0 m-0 font-sans overflow-x-hidden">
+    <!-- 关卡选择界面 -->
+    <div id="level-selection" class="start-bg fullscreen-game">
+        <div class="text-center max-w-2xl mx-auto p-4 relative z-10">
+            <h1 class="text-5xl md:text-7xl font-extrabold mb-10 tracking-tight">
+                作<span class="colorful-char text-6xl md:text-8xl">化</span>作勢
+            </h1>
+            <p class="text-2xl text-gray-700 mb-12">请选择游戏关卡</p>
+            
+            <div class="level-buttons">
+                <div class="text-center">
+                    <button id="level-1-btn" class="level-button level-1-btn btn-above">
+                        第一关
+                    </button>
+                    <p class="level-description mt-3">溶解性分类挑战</p>
+                </div>
+                
+                <div class="text-center">
+                    <button id="level-2-btn" class="level-button level-2-btn btn-above">
+                        第二关
+                    </button>
+                    <p class="level-description mt-3">射击泡泡挑战</p>
+                </div>
+                
+                <div class="text-center">
+                    <button id="level-3-btn" class="level-button level-3-btn btn-above">
+                        第三关
+                    </button>
+                    <p class="level-description mt-3">化学方程式节奏挑战</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 第一关游戏画面 -->
+    <div id="game-screen-1" class="lab-bg fullscreen-game hidden">
+        <!-- 右上角返回主画面按钮 -->
+        <button id="back-to-levels-1" class="back-to-main-btn">
+            <i class="fa fa-home"></i> 返回主画面
+        </button>
+        
+        <div class="game-1-container">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-3">
+                <h1 class="text-2xl md:text-3xl font-bold text-center mb-2 text-gray-800">拿捏溶解性!我就是無敵的!!!</h1>
+            </div>
+            
+            <!-- 时间限制显示 -->
+            <div class="text-center mb-4 p-3 bg-blue-50 rounded-lg">
+                <p class="text-lg md:text-xl text-gray-700">
+                    <i class="fa fa-clock-o mr-2"></i>时间限制: 
+                    <span id="timer-1" class="font-bold text-blue-700">5:00</span>
+                </p>
+            </div>
+            
+            <!-- 类别区域 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4 mb-6">
+                <!-- 可溶 -->
+                <div class="category-box bg-soluble" ondragover="allowDrop(event)" ondrop="drop(event, 'soluble')">
+                    <div class="category-title">可溶</div>
+                    <div id="soluble-container-1"></div>
+                </div>
+                
+                <!-- 微溶 -->
+                <div class="category-box bg-slightly-soluble" ondragover="allowDrop(event)" ondrop="drop(event, 'slightly')">
+                    <div class="category-title">微溶</div>
+                    <div id="slightly-container-1"></div>
+                </div>
+                
+                <!-- 难溶 -->
+                <div class="category-box bg-insoluble" ondragover="allowDrop(event)" ondrop="drop(event, 'insoluble')">
+                    <div class="category-title">难溶</div>
+                    <div id="insoluble-container-1"></div>
+                </div>
+            </div>
+            
+            <!-- 待分类的溶解物 -->
+            <div class="mb-4">
+                <h2 class="text-xl md:text-2xl font-semibold mb-3 text-gray-700 text-center">请将下列物质拖放到正确的类别中</h2>
+                <div id="items-container-1" class="border-2 border-gray-300 rounded-lg p-3 min-h-[180px] bg-gray-50">
+                    <!-- 溶解物将通过JavaScript动态生成 -->
+                </div>
+            </div>
+            
+            <!-- 确定按钮 -->
+            <div class="text-center mb-4">
+                <button id="submit-btn-1" class="bg-green-600 text-white px-6 py-3 rounded-lg shadow hover:bg-green-700 transition-all opacity-0 pointer-events-none text-lg btn-above">
+                    <i class="fa fa-check mr-2"></i>确定完成
+                </button>
+            </div>
+            
+            <!-- 溶解性提示按钮和内容 -->
+            <div class="mb-4 text-center">
+                <button id="hint-btn-1" class="element-button mb-3 btn-above">
+                    要提示嗎？小朋友：）
+                    <span class="element-symbol">H</span>
+                </button>
+                
+                <div id="hint-content-1" class="hidden p-3 bg-gray-50 rounded-lg border border-gray-200 shadow-sm max-h-[200px] overflow-y-auto">
+                    <p class="text-lg font-medium text-hint-text mb-2">溶解性順序:</p>
+                    <ol class="list-decimal list-inside space-y-1 ml-1 text-sm md:text-base">
+                        <li class="text-hint-text">鉀、鈉、銨硝酸鹽全溶。</li>
+                        <li class="text-hint-text">鹽酸鹽除了AgCl不溶，其餘可溶。</li>
+                        <li class="text-hint-text">硫酸鹽除了Ba（SO)4不溶，CaSO4、Ag2SO4微溶，其餘不溶。</li>
+                        <li class="text-hint-text">鹼類除了鉀、鈉、銨、鋇可溶，Ca（OH）2微溶，其餘不溶。</li>
+                        <li class="text-hint-text">碳酸鹽除了鉀、鈉、銨可溶，MgCO3微溶，其餘不溶。</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 第二关游戏画面 -->
+    <div id="game-screen-2" class="hidden fullscreen-game">
+        <!-- 右上角返回主画面按钮 -->
+        <button id="backToMainBtn-2" class="back-to-main-btn">
+            <i class="fa fa-home" aria-hidden="true"></i> 返回主画面
+        </button>
+        
+        <h1 class="game-title">溶解性挑戰</h1>
+        <h2 class="target-title" id="targetText">
+            請射擊<span class="target-type">可溶</span>的物質
+        </h2>
+        
+        <div class="game-container" id="gameContainer">
+            <!-- 小飛機結構 -->
+            <div class="spaceship" id="spaceship">
+                <div class="wing left-wing"></div>
+                <div class="wing right-wing"></div>
+                <div class="engine"></div>
+            </div>
+            
+            <div class="score-display" id="scoreDisplay">
+                <span class="score-icon">🎯</span>
+                <span>當前分數：</span>
+                <span id="currentScore">0</span>
+            </div>
+            <div class="round-timer" id="roundTimer">
+                <span class="timer-icon">⏱️</span>
+                <span>剩餘時間：</span>
+                <span id="timeRemaining">120</span>
+                <span>秒</span>
+            </div>
+            <div class="bullet-boost-indicator" id="bulletBoostIndicator">
+                雙倍子彈活性中！分數×2！
+            </div>
+            <div class="time-up-overlay" id="timeUpOverlay">
+                時間到！
+            </div>
+        </div>
+        
+        <!-- 第二关按钮布局 -->
+        <div class="btn-container">
+            <div class="movement-buttons">
+                <button class="game-btn" id="leftBtn">← 左移</button>
+                <button class="game-btn fire-btn" id="fireBtn">發射子彈 🚀</button>
+                <button class="game-btn" id="rightBtn">右移 →</button>
+            </div>
+        </div>
+        
+        <div class="result-modal" id="resultModal">
+            <div class="modal-content">
+                <h2 class="result-title">遊戲結束！完整分數統計</h2>
+                
+                <div class="score-rule">
+                    <h4>分數計算規則：</h4>
+                    <p>1. 每局擊破所有目標泡泡（可溶/微溶/難溶）：基礎+20分</p>
+                    <p>2. 每擊錯一個非目標泡泡：-5分（最低0分）</p>
+                    <p>3. 擊中"×2"泡泡：10秒內雙倍子彈+分數×2效果</p>
+                    <p>4. 擊中"×3"泡泡：10秒內三倍子彈+分數×3效果</p>
+                    <p>5. 倍數效果期間完成回合：基礎分數同步倍數加成</p>
+                    <p>6. 每局限時2分鐘，時間結束自動進入下一回合</p>
+                </div>
+                
+                <table class="score-details" id="scoreDetailsTable">
+                    <thead>
+                        <tr>
+                            <th>回合</th>
+                            <th>目標類型</th>
+                            <th>基礎得分</th>
+                            <th>扣分</th>
+                            <th>回合總分</th>
+                            <th>倍數加成</th>
+                            <th>最終得分</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- 透過JS動態填充每局數據 -->
+                    </tbody>
+                </table>
+                
+                <div class="final-score-container">
+                    <h3>最終總得分</h3>
+                    <div class="final-score-display" id="finalScore">0</div>
+                </div>
+                
+                <p class="congrats" id="congratsText">恭喜你完成所有回合！</p>
+                <button class="game-btn restart-btn" id="restartBtn">我有實力，再來一次！</button>
+                <!-- 新增的挑战第三关按钮 -->
+                <button class="game-btn next-level-btn" id="nextLevelBtn">挑戰第三關！</button>
+                <!-- 返回关卡选择按钮 -->
+                <button class="game-btn back-to-levels-btn-2 mt-3" id="finalBackToLevelsBtn-2">返回關卡選擇</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 第三关游戏画面 -->
+    <div id="game-screen-3" class="hidden fullscreen-game">
+        <!-- 右上角返回主画面按钮 -->
+        <button id="backToMainBtn-3" class="back-to-main-btn">
+            <i class="fa fa-home" aria-hidden="true"></i> 返回主画面
+        </button>
+        
+        <!-- 背景分子装饰 -->
+        <div class="molecule" style="width: 150px; height: 150px; top: 10%; left: 5%; animation-delay: 0s;"></div>
+        <div class="molecule" style="width: 200px; height: 200px; top: 60%; left: 80%; animation-delay: 5s;"></div>
+        <div class="molecule" style="width: 100px; height: 100px; top: 30%; left: 90%; animation-delay: 2s;"></div>
+        <div class="molecule" style="width: 180px; height: 180px; top: 70%; left: 10%; animation-delay: 8s;"></div>
+        
+        <!-- 实验室装饰元素 -->
+        <div class="lab-decoration"></div>
+        <div class="lab-decoration"></div>
+
+        <!-- 标题 -->
+        <h1 class="game-title-3">我是音乐小管家，也是化学大佬</h1>
+
+        <!-- 得分显示 -->
+        <div class="score-display-3">
+            得分：<span id="scoreValue">0</span>
+        </div>
+
+        <!-- 节拍指示器 -->
+        <div class="beat-indicator">
+            <div class="beat-bar"></div>
+            <div class="beat-bar"></div>
+            <div class="beat-bar"></div>
+            <div class="beat-bar"></div>
+        </div>
+
+        <!-- 限时进度条 -->
+        <div class="timer-progress">
+            <div class="timer-bar" id="timerBar"></div>
+        </div>
+
+        <!-- 化学方程式区域 -->
+        <div class="equation-container">
+            <div class="equation" id="equation">
+                <!-- 方程式将通过JS动态生成 -->
+            </div>
+        </div>
+
+        <!-- 判定线 -->
+        <div class="judge-line" id="judgeLine"></div>
+
+        <!-- 胶囊区域 -->
+        <div class="capsules-area" id="capsulesArea"></div>
+
+        <!-- 虚拟角色 - 烧杯图标 -->
+        <div class="player" id="player">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M30,30 L70,30 L80,80 L20,80 Z' fill='rgba(96, 165, 250, 0.7)'/%3E%3Cpath d='M35,30 L65,30 L70,40 L30,40 Z' fill='rgba(167, 139, 250, 0.5)'/%3E%3Ccircle cx='50' cy='20' r='10' fill='rgba(251, 191, 36, 0.8)'/%3E%3C/svg%3E" alt="化学烧杯角色">
+        </div>
+
+        <!-- 错误提示 -->
+        <div class="error-toast" id="errorToast">填充错误，再接再厉！</div>
+
+        <!-- Game Over -->
+        <div class="game-over" id="gameOver">
+            <h1>实验结束</h1>
+            <div class="final-score">最终得分：<span id="finalScore3">0</span></div>
+            <button id="restartBtn3">再来一次实验</button>
+            <button class="back-to-levels-btn-3" id="backToLevelsBtn3">返回关卡选择</button>
+        </div>
+    </div>
+    
+    <!-- 第一关弹出式得分框 -->
+    <div id="score-modal-1" class="score-modal">
+        <div class="score-content text-center">
+            <h2 class="text-2xl font-bold mb-4 text-gray-800">恭喜你獲得了</h2>
+            <p id="modal-score-1" class="text-5xl font-bold text-blue-600 mb-6">0</p>
+            <p id="modal-message-1" class="text-xl text-gray-600 mb-6">继续加油哦！</p>
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button id="modal-restart-btn-1" class="bg-blue-600 text-white px-6 py-3 rounded-lg shadow hover:bg-blue-700 transition text-lg btn-above">
+                    <i class="fa fa-refresh mr-2"></i>我有實力！再玩一次
+                </button>
+                <button id="modal-next-level-btn" class="bg-green-600 text-white px-6 py-3 rounded-lg shadow hover:bg-green-700 transition text-lg btn-above">
+                    <i class="fa fa-arrow-right mr-2"></i>挑战第二关
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量 - 第一关
+        let timerInterval1;
+        let totalSeconds1 = 5 * 60;
+        let gameActive1 = false;
+        let currentSubstances1 = [];
+        
+        // 第二关状态管理 - 确保完全重置
+        let game2State = {
+            animationId: null,
+            timerInterval: null,
+            bulletBoostTimer: null,
+            fireInterval: null,
+            moveInterval: null,
+            roundTimeout: null,
+            stuckCheckInterval: null,
+            keyDownHandler: null,
+            keyUpHandler: null
+        };
+        
+        // 第三关状态管理
+        let game3State = {
+            timerInterval: null,
+            beatInterval: null,
+            spawnTimer: null,
+            isGameOver: false
+        };
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 确保DOM完全加载后再绑定事件
+            setTimeout(() => {
+                // 关卡选择按钮
+                const level1Btn = document.getElementById('level-1-btn');
+                const level2Btn = document.getElementById('level-2-btn');
+                const level3Btn = document.getElementById('level-3-btn');
+                
+                if (level1Btn) {
+                    level1Btn.addEventListener('click', function() {
+                        document.getElementById('level-selection').classList.add('hidden');
+                        document.getElementById('game-screen-1').classList.remove('hidden');
+                        initGame1();
+                    });
+                    
+                    // 添加触摸支持
+                    level1Btn.addEventListener('touchstart', function(e) {
+                        e.preventDefault();
+                        this.click();
+                    });
+                }
+                
+                if (level2Btn) {
+                    level2Btn.addEventListener('click', function() {
+                        document.getElementById('level-selection').classList.add('hidden');
+                        document.getElementById('game-screen-2').classList.remove('hidden');
+                        // 确保每次点击第二关都重新初始化
+                        resetGame2State();
+                        initGame2();
+                    });
+                    
+                    // 添加触摸支持
+                    level2Btn.addEventListener('touchstart', function(e) {
+                        e.preventDefault();
+                        this.click();
+                    });
+                }
+                
+                if (level3Btn) {
+                    level3Btn.addEventListener('click', function() {
+                        document.getElementById('level-selection').classList.add('hidden');
+                        document.getElementById('game-screen-3').classList.remove('hidden');
+                        // 确保每次点击第三关都重新初始化
+                        resetGame3State();
+                        initGame3();
+                    });
+                    
+                    // 添加触摸支持
+                    level3Btn.addEventListener('touchstart', function(e) {
+                        e.preventDefault();
+                        this.click();
+                    });
+                }
+            }, 100);
+            
+            // 第一关返回按钮
+            document.getElementById('back-to-levels-1').addEventListener('click', function() {
+                document.getElementById('game-screen-1').classList.add('hidden');
+                document.getElementById('level-selection').classList.remove('hidden');
+                if (timerInterval1) clearInterval(timerInterval1);
+            });
+            
+            // 第二关返回主画面按钮
+            document.getElementById('backToMainBtn-2').addEventListener('click', function() {
+                resetGame2State();
+                document.getElementById('game-screen-2').classList.add('hidden');
+                document.getElementById('level-selection').classList.remove('hidden');
+            });
+            
+            // 第三关返回主画面按钮
+            document.getElementById('backToMainBtn-3').addEventListener('click', function() {
+                resetGame3State();
+                document.getElementById('game-screen-3').classList.add('hidden');
+                document.getElementById('level-selection').classList.remove('hidden');
+            });
+            
+            // 第一关提示按钮
+            document.getElementById('hint-btn-1').addEventListener('click', function() {
+                document.getElementById('hint-content-1').classList.toggle('hidden');
+            });
+            
+            // 第一关提交按钮
+            document.getElementById('submit-btn-1').addEventListener('click', calculateScore1);
+            
+            // 其他按钮
+            document.getElementById('modal-restart-btn-1').addEventListener('click', function() {
+                document.getElementById('score-modal-1').classList.remove('active');
+                initGame1();
+            });
+            
+            document.getElementById('modal-next-level-btn').addEventListener('click', function() {
+                document.getElementById('score-modal-1').classList.remove('active');
+                document.getElementById('game-screen-1').classList.add('hidden');
+                document.getElementById('game-screen-2').classList.remove('hidden');
+                resetGame2State();
+                initGame2();
+            });
+            
+            // 第三关按钮事件绑定
+            document.getElementById('restartBtn3').addEventListener('click', function() {
+                resetGame3State();
+                initGame3();
+            });
+            
+            document.getElementById('backToLevelsBtn3').addEventListener('click', function() {
+                resetGame3State();
+                document.getElementById('game-screen-3').classList.add('hidden');
+                document.getElementById('level-selection').classList.remove('hidden');
+            });
+        });
+
+        // 第一关核心逻辑
+        const allSubstances = [
+            { name: "氯化钠 (NaCl)", correct: "soluble" },
+            { name: "硝酸钾 (KNO₃)", correct: "soluble" },
+            { name: "硫酸铵 ((NH₄)₂SO₄)", correct: "soluble" },
+            { name: "氢氧化钠 (NaOH)", correct: "soluble" },
+            { name: "氯化钙 (CaCl₂)", correct: "soluble" },
+            { name: "氢氧化钙 (Ca(OH)₂)", correct: "slightly" },
+            { name: "硫酸钙 (CaSO₄)", correct: "slightly" },
+            { name: "碳酸镁 (MgCO₃)", correct: "slightly" },
+            { name: "硫酸银 (Ag₂SO₄)", correct: "slightly" },
+            { name: "碳酸钙 (CaCO₃)", correct: "insoluble" },
+            { name: "氢氧化铜 (Cu(OH)₂)", correct: "insoluble" },
+            { name: "氯化银 (AgCl)", correct: "insoluble" },
+            { name: "硫酸钡 (BaSO₄)", correct: "insoluble" },
+            { name: "氢氧化铁 (Fe(OH)₃)", correct: "insoluble" },
+            { name: "碳酸钡 (BaCO₃)", correct: "insoluble" }
+        ];
+
+        function initGame1() {
+            clearInterval(timerInterval1);
+            totalSeconds1 = 5 * 60;
+            gameActive1 = true;
+            currentSubstances1 = [];
+            
+            const itemsContainer = document.getElementById('items-container-1');
+            itemsContainer.innerHTML = '';
+            document.getElementById('soluble-container-1').innerHTML = '';
+            document.getElementById('slightly-container-1').innerHTML = '';
+            document.getElementById('insoluble-container-1').innerHTML = '';
+            
+            document.getElementById('hint-content-1').classList.add('hidden');
+            document.getElementById('submit-btn-1').classList.add('opacity-0', 'pointer-events-none');
+            
+            const shuffledAll = [...allSubstances].sort(() => Math.random() - 0.5);
+            currentSubstances1 = shuffledAll.slice(0, 10);
+            
+            currentSubstances1.forEach((substance, index) => {
+                const item = document.createElement('div');
+                item.id = `substance-1-${index}`;
+                item.className = 'draggable-item'; // 应用圆方形样式
+                item.draggable = true;
+                item.textContent = substance.name;
+                item.setAttribute('data-correct', substance.correct);
+                
+                item.addEventListener('dragstart', function(e) {
+                    e.dataTransfer.setData('text/plain', this.id);
+                    setTimeout(() => this.classList.add('dragging'), 0);
+                });
+                
+                item.addEventListener('dragend', function() {
+                    this.classList.remove('dragging');
+                    checkSubmitButton1();
+                });
+                
+                // 触摸拖拽支持
+                let initialX, initialY, currentX, currentY;
+                let isDragging = false;
+                let originalParent = null;
+                let elementRect = null;
+                
+                item.addEventListener('touchstart', function(e) {
+                    if (!gameActive1) return;
+                    
+                    isDragging = true;
+                    originalParent = this.parentNode;
+                    const touch = e.touches[0];
+                    
+                    // 获取元素相对于视口的位置
+                    elementRect = this.getBoundingClientRect();
+                    
+                    // 计算触摸点相对于元素左上角的偏移
+                    const touchOffsetX = touch.clientX - elementRect.left;
+                    const touchOffsetY = touch.clientY - elementRect.top;
+                    
+                    // 计算初始位置，考虑元素当前位置和触摸偏移
+                    initialX = touch.clientX - touchOffsetX;
+                    initialY = touch.clientY - touchOffsetY;
+                    
+                    currentX = 0;
+                    currentY = 0;
+                    
+                    this.classList.add('dragging');
+                    this.style.zIndex = "1000";
+                    this.style.position = "fixed";
+                    
+                    e.preventDefault();
+                });
+                
+                item.addEventListener('touchmove', function(e) {
+                    if (!isDragging || !gameActive1) return;
+                    
+                    const touch = e.touches[0];
+                    // 计算当前位置，确保元素中心点跟随触摸点
+                    currentX = touch.clientX - (elementRect.width / 2);
+                    currentY = touch.clientY - (elementRect.height / 2);
+                    
+                    this.style.left = `${currentX}px`;
+                    this.style.top = `${currentY}px`;
+                    this.style.margin = "0";
+                    
+                    e.preventDefault();
+                });
+                
+                item.addEventListener('touchend', function(e) {
+                    if (!isDragging) return;
+                    
+                    isDragging = false;
+                    this.classList.remove('dragging');
+                    this.style.zIndex = "";
+                    this.style.position = "";
+                    this.style.left = "";
+                    this.style.top = "";
+                    this.style.margin = "";
+                    
+                    const touch = e.changedTouches[0];
+                    const dropTarget = document.elementFromPoint(touch.clientX, touch.clientY);
+                    
+                    let targetContainer = null;
+                    if (dropTarget) {
+                        if (dropTarget.closest('#soluble-container-1')) {
+                            targetContainer = 'soluble';
+                        } else if (dropTarget.closest('#slightly-container-1')) {
+                            targetContainer = 'slightly';
+                        } else if (dropTarget.closest('#insoluble-container-1')) {
+                            targetContainer = 'insoluble';
+                        }
+                    }
+                    
+                    if (targetContainer) {
+                        document.getElementById(`${targetContainer}-container-1`).appendChild(this);
+                        this.setAttribute('data-placed', targetContainer);
+                    } else {
+                        originalParent.appendChild(this);
+                    }
+                    
+                    checkSubmitButton1();
+                    e.preventDefault();
+                });
+                
+                itemsContainer.appendChild(item);
+            });
+            
+            updateTimerDisplay1();
+            startTimer1();
+        }
+
+        function allowDrop(event) {
+            event.preventDefault();
+        }
+
+        function drop(event, category) {
+            event.preventDefault();
+            const itemId = event.dataTransfer.getData('text/plain');
+            const item = document.getElementById(itemId);
+            
+            if (item && gameActive1) {
+                const targetContainer = document.getElementById(`${category}-container-1`);
+                targetContainer.appendChild(item);
+                item.setAttribute('data-placed', category);
+                checkSubmitButton1();
+            }
+        }
+
+        function checkSubmitButton1() {
+            const itemsContainer = document.getElementById('items-container-1');
+            const submitBtn = document.getElementById('submit-btn-1');
+            
+            if (itemsContainer.children.length === 0 && gameActive1) {
+                submitBtn.classList.remove('opacity-0', 'pointer-events-none');
+                submitBtn.classList.add('opacity-100', 'pointer-events-auto');
+            } else {
+                submitBtn.classList.add('opacity-0', 'pointer-events-none');
+            }
+        }
+
+        function startTimer1() {
+            timerInterval1 = setInterval(() => {
+                if (totalSeconds1 <= 0) {
+                    clearInterval(timerInterval1);
+                    calculateScore1(true);
+                    return;
+                }
+                
+                totalSeconds1--;
+                updateTimerDisplay1();
+                
+                const timerElement = document.getElementById('timer-1');
+                if (totalSeconds1 <= 60) {
+                    timerElement.className = 'font-bold timer-warning';
+                }
+                if (totalSeconds1 <= 30) {
+                    timerElement.className = 'font-bold timer-danger';
+                    timerElement.style.opacity = (totalSeconds1 % 2 === 0) ? 0.5 : 1;
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay1() {
+            const minutes = Math.floor(totalSeconds1 / 60);
+            const seconds = totalSeconds1 % 60;
+            document.getElementById('timer-1').textContent = 
+                `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+        }
+
+        function calculateScore1(isTimeUp = false) {
+            if (!gameActive1) return;
+            
+            gameActive1 = false;
+            clearInterval(timerInterval1);
+            
+            let score = 0;
+            
+            currentSubstances1.forEach((substance, index) => {
+                const item = document.getElementById(`substance-1-${index}`);
+                const placedCategory = item.getAttribute('data-placed');
+                
+                if (placedCategory) {
+                    if (placedCategory === substance.correct) {
+                        score += 10;
+                        item.classList.add('bg-green-100');
+                    } else {
+                        item.classList.add('bg-red-100');
+                    }
+                }
+            });
+            
+            document.getElementById('modal-score-1').textContent = `${score}分`;
+            document.getElementById('modal-message-1').textContent = 
+                isTimeUp ? '时间到！再接再厉哦！' : 
+                score === 100 ? '太厉害了，满分！' : 
+                score >= 70 ? '很不错，继续努力！' : '继续加油！';
+            
+            document.getElementById('score-modal-1').classList.add('active');
+        }
+
+        // 第二关核心逻辑 - 修复卡关问题
+        function resetGame2State() {
+            // 清除所有可能的定时器和动画
+            if (game2State.animationId) {
+                cancelAnimationFrame(game2State.animationId);
+                game2State.animationId = null;
+            }
+            if (game2State.timerInterval) {
+                clearInterval(game2State.timerInterval);
+                game2State.timerInterval = null;
+            }
+            if (game2State.bulletBoostTimer) {
+                clearTimeout(game2State.bulletBoostTimer);
+                game2State.bulletBoostTimer = null;
+            }
+            if (game2State.fireInterval) {
+                clearInterval(game2State.fireInterval);
+                game2State.fireInterval = null;
+            }
+            if (game2State.moveInterval) {
+                clearInterval(game2State.moveInterval);
+                game2State.moveInterval = null;
+            }
+            if (game2State.roundTimeout) {
+                clearTimeout(game2State.roundTimeout);
+                game2State.roundTimeout = null;
+            }
+            if (game2State.stuckCheckInterval) {
+                clearInterval(game2State.stuckCheckInterval);
+                game2State.stuckCheckInterval = null;
+            }
+            
+            // 移除事件监听器
+            if (game2State.keyDownHandler) {
+                document.removeEventListener('keydown', game2State.keyDownHandler);
+                game2State.keyDownHandler = null;
+            }
+            if (game2State.keyUpHandler) {
+                document.removeEventListener('keyup', game2State.keyUpHandler);
+                game2State.keyUpHandler = null;
+            }
+            
+            // 清除游戏元素
+            const gameContainer = document.getElementById('gameContainer');
+            const bubbles = gameContainer.querySelectorAll('.bubble');
+            const bullets = gameContainer.querySelectorAll('.bullet');
+            const tags = gameContainer.querySelectorAll('.score-multiplier-tag, .penalty-tag');
+            
+            bubbles.forEach(bubble => bubble.remove());
+            bullets.forEach(bullet => bullet.remove());
+            tags.forEach(tag => tag.remove());
+            
+            // 重置UI状态
+            document.getElementById('resultModal').style.opacity = 0;
+            document.getElementById('resultModal').style.pointerEvents = 'none';
+            document.getElementById('timeUpOverlay').style.opacity = 0;
+            document.getElementById('bulletBoostIndicator').style.display = 'none';
+            document.getElementById('currentScore').textContent = '0';
+            document.getElementById('timeRemaining').textContent = '120';
+        }
+
+        function initGame2() {
+            const gameContainer = document.getElementById('gameContainer');
+            const spaceship = document.getElementById('spaceship');
+            const targetText = document.getElementById('targetText');
+            const resultModal = document.getElementById('resultModal');
+            const finalScore = document.getElementById('finalScore');
+            const congratsText = document.getElementById('congratsText');
+            const leftBtn = document.getElementById('leftBtn');
+            const rightBtn = document.getElementById('rightBtn');
+            const fireBtn = document.getElementById('fireBtn');
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            const currentScore = document.getElementById('currentScore');
+            const scoreDetailsTable = document.getElementById('scoreDetailsTable').querySelector('tbody');
+            const bulletBoostIndicator = document.getElementById('bulletBoostIndicator');
+            const roundTimer = document.getElementById('roundTimer');
+            const timeRemaining = document.getElementById('timeRemaining');
+            const timeUpOverlay = document.getElementById('timeUpOverlay');
+            const nextLevelBtn = document.getElementById('nextLevelBtn');
+            const finalBackToLevelsBtn = document.getElementById('finalBackToLevelsBtn-2');
+            
+            // 判断是否为移动设备
+            const isMobile = /Mobi|Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            
+            // 游戏状态变量
+            let animationId = null;
+            let isPaused = false;
+            let timerInterval = null;
+            
+            let bulletMultiplier = 1;
+            let bulletBoostTimer = null;
+            
+            let roundTimeLimit = 120;
+            let currentTime = roundTimeLimit;
+            
+            // 手机端优化：降低泡泡速度，增加目标泡泡数量
+            const BUBBLE_SPEED = isMobile ? 0.8 : 1.2;
+            const SPECIAL_BUBBLE_SPEED = isMobile ? 1.0 : 1.5;
+            
+            // 随机选择出现三倍子弹的回合
+            const tripleBulletRounds = [];
+            while (tripleBulletRounds.length < 2) {
+                const round = Math.floor(Math.random() * 5) + 1;
+                if (!tripleBulletRounds.includes(round)) {
+                    tripleBulletRounds.push(round);
+                }
+            }
+            
+            // 物质数据 - 修复泡泡内容问题
+            const solubleSubstances = [
+                '氯化氫 (HCl)', '氯化鈉 (NaCl)', '氯化鉀 (KCl)', 
+                '氯化鋰 (LiCl)', '氫氧化鈉 (NaOH)', 
+                '氫氧化鉀 (KOH)', '氫氧化鋰 (LiOH)',
+                '氯化鎂 (MgCl₂)', '氯化鋁 (AlCl₃)', '氯化鈣 (CaCl₂)',
+                '氯化鋅 (ZnCl₂)', '氯化鐵 (FeCl₃)', '硫酸鈉 (Na₂SO₄)',
+                '硫酸鉀 (K₂SO₄)', '硫酸鎂 (MgSO₄)', '碳酸鈉 (Na₂CO₃)',
+                '碳酸鉀 (K₂CO₃)'
+            ];
+            
+            const moderateSubstances = [
+                '氯化鉛 (PbCl₂)', '硫酸鈣 (CaSO₄)', '硫酸銀 (Ag₂SO₄)', 
+                '碳酸鎂 (MgCO₃)', '碳酸鋅 (ZnCO₃)', '氫氧化鈣 (Ca(OH)₂)', 
+                '氫氧化鎂 (Mg(OH)₂)'
+            ];
+            
+            const insolubleSubstances = [
+                '氯化銀 (AgCl)', '硫酸鋇 (BaSO₄)', '硫酸鉛 (PbSO₄)', 
+                '碳酸鋇 (BaCO₃)', '碳酸銅 (CuCO₃)', '碳酸鐵 (Fe₂(CO₃)₃)', 
+                '碳酸銀 (Ag₂CO₃)', '氫氧化鋁 (Al(OH)₃)', '氫氧化鐵 (Fe(OH)₃)', 
+                '氫氧化銅 (Cu(OH)₂)', '氫氧化鋅 (Zn(OH)₂)'
+            ];
+            
+            // 游戏数据
+            let roundScores = [
+                { round: 1, type: 'soluble', baseScore: 0, penalty: 0, roundTotal: 0, multiplier: 1, finalRoundScore: 0 },
+                { round: 2, type: 'moderate', baseScore: 0, penalty: 0, roundTotal: 0, multiplier: 1, finalRoundScore: 0 },
+                { round: 3, type: 'insoluble', baseScore: 0, penalty: 0, roundTotal: 0, multiplier: 1, finalRoundScore: 0 },
+                { round: 4, type: 'soluble', baseScore: 0, penalty: 0, roundTotal: 0, multiplier: 1, finalRoundScore: 0 },
+                { round: 5, type: 'moderate', baseScore: 0, penalty: 0, roundTotal: 0, multiplier: 1, finalRoundScore: 0 }
+            ];
+            
+            let currentRound = 1;
+            const totalRounds = 5;
+            let score = 0;
+            let targetType = 'soluble';
+            // 手机端优化：增加泡泡数量
+            let substanceBubbleCount = isMobile ? 8 : 6;
+            let remainingTargetBubbles = 0;
+            
+            // 飞船移动
+            const moveSpeed = isMobile ? 8 : 5; // 手机端增加移动速度
+            let spaceshipX = gameContainer.clientWidth / 2 - spaceship.offsetWidth / 2;
+            let moveInterval = null;
+            
+            // 射击
+            let fireInterval = null;
+            const FIRE_RATE = isMobile ? 150 : 200; // 手机端增加射击频率
+            
+            // 目标配置
+            const targetConfig = [
+                { type: 'soluble', text: '請射擊<span class="target-type">可溶</span>的物質', chinese: '可溶物質' },
+                { type: 'moderate', text: '請射擊<span class="target-type">微溶</span>的物質', chinese: '微溶物質' },
+                { type: 'insoluble', text: '請射擊<span class="target-type">難溶</span>的物質', chinese: '難溶物質' },
+                { type: 'soluble', text: '請射擊<span class="target-type">可溶</span>的物質', chinese: '可溶物質' },
+                { type: 'moderate', text: '請射擊<span class="target-type">微溶</span>的物質', chinese: '微溶物質' }
+            ];
+            
+            // 卡关检测 - 手机端更频繁检查
+            let stuckCheckInterval = null;
+            
+            // 泡泡补充机制
+            let bubbleReplenishInterval = null;
+            
+            function startGame() {
+                // 清除上一轮的所有元素和定时器
+                clearAllElements('bubble');
+                clearAllElements('bullet');
+                clearAllElements('score-multiplier-tag');
+                clearAllElements('penalty-tag');
+                
+                // 清除可能的关卡超时安全定时器
+                if (game2State.roundTimeout) {
+                    clearTimeout(game2State.roundTimeout);
+                    game2State.roundTimeout = null;
+                }
+                
+                // 清除卡关检测定时器
+                if (game2State.stuckCheckInterval) {
+                    clearInterval(game2State.stuckCheckInterval);
+                    game2State.stuckCheckInterval = null;
+                }
+                
+                // 清除泡泡补充定时器
+                if (bubbleReplenishInterval) {
+                    clearInterval(bubbleReplenishInterval);
+                    bubbleReplenishInterval = null;
+                }
+                
+                isPaused = false;
+                timeUpOverlay.style.opacity = 0;
+                bulletMultiplier = 1;
+                
+                if (bulletBoostTimer) {
+                    clearTimeout(bulletBoostTimer);
+                    bulletBoostTimer = null;
+                }
+                bulletBoostIndicator.style.display = 'none';
+                
+                // 设置当前回合目标
+                targetType = targetConfig[currentRound - 1].type;
+                targetText.innerHTML = targetConfig[currentRound - 1].text;
+                
+                // 生成泡泡
+                generateBubbles();
+                
+                // 重置飞船位置
+                spaceship.style.left = `${gameContainer.clientWidth / 2 - spaceship.offsetWidth / 2}px`;
+                spaceshipX = spaceship.offsetLeft;
+                
+                // 重置计时器
+                resetTimer();
+                
+                // 开始动画
+                startBubbleAnimation();
+                updateScoreDisplay();
+                
+                // 启动泡泡补充机制
+                startBubbleReplenishment();
+                
+                // 启动卡关检测 - 手机端更频繁检查（15秒）
+                stuckCheckInterval = setInterval(() => {
+                    const bubbles = document.querySelectorAll('.bubble[data-type="' + targetType + '"]');
+                    if (bubbles.length === 0 && !isPaused) {
+                        console.log("卡关检测：未发现目标泡泡，自动进入下一关");
+                        forceNextRound();
+                    }
+                }, isMobile ? 15000 : 30000);
+                game2State.stuckCheckInterval = stuckCheckInterval;
+                
+                // 手机端优化：缩短超时时间
+                const timeoutDuration = isMobile ? 60000 : 150000; // 移动端1分钟，桌面端2.5分钟
+                
+                // 关卡超时安全机制
+                game2State.roundTimeout = setTimeout(() => {
+                    console.log("安全机制触发：回合超时，自动进入下一关");
+                    forceNextRound();
+                }, timeoutDuration);
+            }
+            
+            // 强制进入下一轮 - 防止卡关的关键函数
+            function forceNextRound() {
+                if (isPaused) return;
+                
+                clearInterval(timerInterval);
+                timerInterval = null;
+                if (animationId) {
+                    cancelAnimationFrame(animationId);
+                    animationId = null;
+                }
+                stopContinuousFire();
+                
+                // 清除卡关检测定时器
+                if (stuckCheckInterval) {
+                    clearInterval(stuckCheckInterval);
+                    stuckCheckInterval = null;
+                }
+                
+                // 清除泡泡补充定时器
+                if (bubbleReplenishInterval) {
+                    clearInterval(bubbleReplenishInterval);
+                    bubbleReplenishInterval = null;
+                }
+                
+                // 记录当前回合分数
+                const roundIndex = currentRound - 1;
+                roundScores[roundIndex].baseScore = 0;
+                roundScores[roundIndex].roundTotal = 0 - roundScores[roundIndex].penalty * 5;
+                roundScores[roundIndex].multiplier = 1;
+                roundScores[roundIndex].finalRoundScore = Math.max(0, roundScores[roundIndex].roundTotal);
+                
+                score += roundScores[roundIndex].finalRoundScore;
+                score = Math.max(0, score);
+                updateScoreDisplay();
+                
+                // 显示超时提示
+                timeUpOverlay.textContent = "回合超时，自动进入下一关";
+                timeUpOverlay.style.opacity = 1;
+                
+                // 进入下一轮
+                setTimeout(() => {
+                    if (currentRound < totalRounds) {
+                        currentRound++;
+                        startGame();
+                    } else {
+                        showResult();
+                    }
+                }, 1500);
+            }
+            
+            function getBubbleSizeByTextLength(text) {
+                if (text.length <= 6) {
+                    return 50 + Math.random() * 10;
+                } else if (text.length <= 10) {
+                    return 60 + Math.random() * 10;
+                } else {
+                    return 70 + Math.random() * 10;
+                }
+            }
+            
+            function resetTimer() {
+                // 确保彻底清除旧定时器
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+                currentTime = roundTimeLimit;
+                timeRemaining.textContent = currentTime;
+                roundTimer.style.borderColor = '#e94560';
+                roundTimer.style.boxShadow = 'none';
+                
+                // 启动新定时器
+                timerInterval = setInterval(() => {
+                    if (!isPaused) {
+                        currentTime--;
+                        timeRemaining.textContent = currentTime;
+                        
+                        if (currentTime <= 30) {
+                            roundTimer.style.boxShadow = '0 0 10px rgba(233, 69, 96, 0.5)';
+                        }
+                        
+                        if (currentTime <= 0) {
+                            clearInterval(timerInterval);
+                            timerInterval = null;
+                            timeUp();
+                        }
+                    }
+                }, 1000);
+                game2State.timerInterval = timerInterval;
+            }
+            
+            function showPenaltyTag(x, y, penalty) {
+                const tag = document.createElement('div');
+                tag.classList.add('penalty-tag');
+                tag.style.left = `${x}px`;
+                tag.style.top = `${y}px`;
+                tag.textContent = `-${penalty}`;
+                
+                gameContainer.appendChild(tag);
+                
+                setTimeout(() => {
+                    tag.remove();
+                }, 1000);
+            }
+            
+            function timeUp() {
+                isPaused = true;
+                cancelAnimationFrame(animationId);
+                stopContinuousFire();
+                
+                // 清除卡关检测定时器
+                if (stuckCheckInterval) {
+                    clearInterval(stuckCheckInterval);
+                    stuckCheckInterval = null;
+                }
+                
+                // 清除泡泡补充定时器
+                if (bubbleReplenishInterval) {
+                    clearInterval(bubbleReplenishInterval);
+                    bubbleReplenishInterval = null;
+                }
+                
+                timeUpOverlay.style.opacity = 1;
+                
+                const roundIndex = currentRound - 1;
+                roundScores[roundIndex].baseScore = 0;
+                roundScores[roundIndex].roundTotal = 0 - roundScores[roundIndex].penalty * 5;
+                roundScores[roundIndex].multiplier = 1;
+                roundScores[roundIndex].finalRoundScore = Math.max(0, roundScores[roundIndex].roundTotal);
+                
+                score += roundScores[roundIndex].finalRoundScore;
+                score = Math.max(0, score);
+                updateScoreDisplay();
+                
+                setTimeout(() => {
+                    if (currentRound < totalRounds) {
+                        currentRound++;
+                        startGame();
+                    } else {
+                        showResult();
+                    }
+                }, 1500);
+            }
+            
+            function getRandomSubstance(type) {
+                let substances;
+                switch(type) {
+                    case 'soluble': substances = solubleSubstances; break;
+                    case 'moderate': substances = moderateSubstances; break;
+                    case 'insoluble': substances = insolubleSubstances; break;
+                }
+                return substances[Math.floor(Math.random() * substances.length)];
+            }
+            
+            function generateBubbles() {
+                remainingTargetBubbles = 0;
+                const containerWidth = gameContainer.clientWidth;
+                const containerHeight = gameContainer.clientHeight;
+                let doubleBulletCount = 0;
+                let tripleBulletCount = 0;
+                let substanceCount = 0;
+                
+                const hasTriple = tripleBulletRounds.includes(currentRound);
+                
+                // 检查泡泡位置是否有效（不重叠且不在难以射击的位置）
+                function isPositionValid(x, y, size, existingBubbles) {
+                    // 检查是否与其他泡泡重叠
+                    const overlap = existingBubbles.some(bubble => {
+                        const bubbleX = parseFloat(bubble.style.left);
+                        const bubbleY = parseFloat(bubble.style.top);
+                        const bubbleSize = parseFloat(bubble.style.width);
+                        const distance = Math.sqrt(Math.pow(x - bubbleX, 2) + Math.pow(y - bubbleY, 2));
+                        return distance < (size + bubbleSize) / 2 + 10;
+                    });
+                    
+                    if (overlap) return false;
+                    
+                    // 手机端优化：确保泡泡不在屏幕边缘难以点击的位置
+                    if (isMobile) {
+                        // 确保泡泡不在太靠近底部（难以点击）
+                        if (y > containerHeight * 0.7) return false;
+                        // 确保泡泡不在太靠近顶部（难以看到）
+                        if (y < containerHeight * 0.1) return false;
+                    }
+                    
+                    return true;
+                }
+                
+                const existingBubbles = [];
+                
+                // 手机端优化：增加目标泡泡数量
+                const targetBubbleCount = isMobile ? 6 : 4;
+                
+                // 生成目标泡泡 - 确保至少有目标泡泡
+                for (let i = 0; i < targetBubbleCount; i++) {
+                    const targetSubstanceText = getRandomSubstance(targetType);
+                    const targetBubble = document.createElement('div');
+                    targetBubble.classList.add('bubble');
+                    targetBubble.textContent = targetSubstanceText;
+                    targetBubble.dataset.type = targetType;
+                    remainingTargetBubbles++;
+                    
+                    const targetSize = getBubbleSizeByTextLength(targetSubstanceText);
+                    targetBubble.style.width = `${targetSize}px`;
+                    targetBubble.style.height = `${targetSize}px`;
+                    
+                    let targetX, targetY;
+                    let validTargetPosition = false;
+                    
+                    // 手机端优化：泡泡生成在更容易点击的区域
+                    for (let j = 0; j < 15; j++) {
+                        targetX = Math.random() * (containerWidth - targetSize);
+                        // 手机端：泡泡生成在屏幕中间区域
+                        targetY = isMobile ? 
+                            (containerHeight * 0.2 + Math.random() * containerHeight * 0.5) :
+                            (Math.random() * (containerHeight / 2));
+                            
+                        if (isPositionValid(targetX, targetY, targetSize, existingBubbles)) {
+                            validTargetPosition = true;
+                            break;
+                        }
+                    }
+                    
+                    if (validTargetPosition) {
+                        targetBubble.style.left = `${targetX}px`;
+                        targetBubble.style.top = `${targetY}px`;
+                        const angle = Math.random() * Math.PI * 2;
+                        targetBubble.dataset.dx = Math.cos(angle) * BUBBLE_SPEED;
+                        targetBubble.dataset.dy = Math.sin(angle) * BUBBLE_SPEED;
+                        gameContainer.appendChild(targetBubble);
+                        existingBubbles.push(targetBubble);
+                        substanceCount++;
+                    }
+                }
+                
+                // 生成其余泡泡 - 确保不是所有泡泡都是目标类型
+                while (substanceCount < substanceBubbleCount || 
+                       doubleBulletCount < 2 || 
+                       (hasTriple && tripleBulletCount < 1)) {
+                   
+                    if (doubleBulletCount < 2) {
+                        const bubble = createSpecialBubble('double');
+                        let x, y, size = 50;
+                        let validPosition = false;
+                        for (let i = 0; i < 10; i++) {
+                            x = Math.random() * (containerWidth - size);
+                            y = isMobile ? 
+                                (containerHeight * 0.2 + Math.random() * containerHeight * 0.5) :
+                                (Math.random() * (containerHeight / 2));
+                            if (isPositionValid(x, y, size, existingBubbles)) {
+                                validPosition = true;
+                                break;
+                            }
+                        }
+                        if (validPosition) {
+                            bubble.style.left = `${x}px`;
+                            bubble.style.top = `${y}px`;
+                            gameContainer.appendChild(bubble);
+                            existingBubbles.push(bubble);
+                            doubleBulletCount++;
+                        }
+                    } 
+                    else if (hasTriple && tripleBulletCount < 1) {
+                        const bubble = createSpecialBubble('triple');
+                        let x, y, size = 55;
+                        let validPosition = false;
+                        for (let i = 0; i < 10; i++) {
+                            x = Math.random() * (containerWidth - size);
+                            y = isMobile ? 
+                                (containerHeight * 0.2 + Math.random() * containerHeight * 0.5) :
+                                (Math.random() * (containerHeight / 2));
+                            if (isPositionValid(x, y, size, existingBubbles)) {
+                                validPosition = true;
+                                break;
+                            }
+                        }
+                        if (validPosition) {
+                            bubble.style.left = `${x}px`;
+                            bubble.style.top = `${y}px`;
+                            gameContainer.appendChild(bubble);
+                            existingBubbles.push(bubble);
+                            tripleBulletCount++;
+                        }
+                    }
+                    else if (substanceCount < substanceBubbleCount) {
+                        // 确保生成非目标类型的泡泡
+                        let type;
+                        do {
+                            const typeRand = Math.random();
+                            type = typeRand < 0.33 ? 'soluble' : (typeRand < 0.66 ? 'moderate' : 'insoluble');
+                        } while (type === targetType && Math.random() < 0.7); // 70%概率避免生成目标类型
+                        
+                        const substanceText = getRandomSubstance(type);
+                        
+                        const bubble = document.createElement('div');
+                        bubble.classList.add('bubble');
+                        bubble.textContent = substanceText;
+                        bubble.dataset.type = type;
+                        
+                        if (type === targetType) remainingTargetBubbles++;
+                        
+                        const size = getBubbleSizeByTextLength(substanceText);
+                        bubble.style.width = `${size}px`;
+                        bubble.style.height = `${size}px`;
+                        
+                        let x, y;
+                        let validPosition = false;
+                        for (let i = 0; i < 10; i++) {
+                            x = Math.random() * (containerWidth - size);
+                            y = isMobile ? 
+                                (containerHeight * 0.2 + Math.random() * containerHeight * 0.5) :
+                                (Math.random() * (containerHeight / 2));
+                            if (isPositionValid(x, y, size, existingBubbles)) {
+                                validPosition = true;
+                                break;
+                            }
+                        }
+                        
+                        if (validPosition) {
+                            bubble.style.left = `${x}px`;
+                            bubble.style.top = `${y}px`;
+                            
+                            const angle = Math.random() * Math.PI * 2;
+                            const speed = BUBBLE_SPEED * (0.8 + Math.random() * 0.4);
+                            bubble.dataset.dx = Math.cos(angle) * speed;
+                            bubble.dataset.dy = Math.sin(angle) * speed;
+                            
+                            gameContainer.appendChild(bubble);
+                            existingBubbles.push(bubble);
+                            substanceCount++;
+                        }
+                    }
+                }
+                
+                // 安全检查：确保有足够的目标泡泡
+                if (remainingTargetBubbles <= 0) {
+                    console.log("安全机制：目标泡泡数量异常，重新生成");
+                    clearAllElements('bubble');
+                    generateBubbles();
+                    return;
+                }
+                
+                // 定时改变泡泡方向
+                setTimeout(() => {
+                    if (!isPaused) {
+                        changeBubbleDirections();
+                    }
+                }, 3000);
+            }
+            
+            // 泡泡补充机制 - 防止卡关的关键
+            function startBubbleReplenishment() {
+                bubbleReplenishInterval = setInterval(() => {
+                    if (isPaused) return;
+                    
+                    const targetBubbles = document.querySelectorAll('.bubble[data-type="' + targetType + '"]');
+                    const allBubbles = document.querySelectorAll('.bubble');
+                    
+                    // 如果目标泡泡太少，补充一些
+                    if (targetBubbles.length < 3 && allBubbles.length < 15) {
+                        console.log("泡泡补充：目标泡泡数量不足，补充泡泡");
+                        addTargetBubbles(2);
+                    }
+                }, 10000); // 每10秒检查一次
+            }
+            
+            function addTargetBubbles(count) {
+                const containerWidth = gameContainer.clientWidth;
+                const containerHeight = gameContainer.clientHeight;
+                
+                for (let i = 0; i < count; i++) {
+                    const targetSubstanceText = getRandomSubstance(targetType);
+                    const targetBubble = document.createElement('div');
+                    targetBubble.classList.add('bubble');
+                    targetBubble.textContent = targetSubstanceText;
+                    targetBubble.dataset.type = targetType;
+                    remainingTargetBubbles++;
+                    
+                    const targetSize = getBubbleSizeByTextLength(targetSubstanceText);
+                    targetBubble.style.width = `${targetSize}px`;
+                    targetBubble.style.height = `${targetSize}px`;
+                    
+                    let targetX, targetY;
+                    let validTargetPosition = false;
+                    
+                    // 尝试找到有效位置
+                    for (let j = 0; j < 10; j++) {
+                        targetX = Math.random() * (containerWidth - targetSize);
+                        targetY = isMobile ? 
+                            (containerHeight * 0.2 + Math.random() * containerHeight * 0.5) :
+                            (Math.random() * (containerHeight / 2));
+                            
+                        if (isPositionValid(targetX, targetY, targetSize, [])) {
+                            validTargetPosition = true;
+                            break;
+                        }
+                    }
+                    
+                    if (validTargetPosition) {
+                        targetBubble.style.left = `${targetX}px`;
+                        targetBubble.style.top = `${targetY}px`;
+                        const angle = Math.random() * Math.PI * 2;
+                        targetBubble.dataset.dx = Math.cos(angle) * BUBBLE_SPEED;
+                        targetBubble.dataset.dy = Math.sin(angle) * BUBBLE_SPEED;
+                        gameContainer.appendChild(targetBubble);
+                    }
+                }
+            }
+            
+            function changeBubbleDirections() {
+                if (isPaused) return;
+                
+                const bubbles = document.querySelectorAll('.bubble');
+                bubbles.forEach(bubble => {
+                    if (Math.random() > 0.4) {
+                        const currentDx = parseFloat(bubble.dataset.dx);
+                        const currentDy = parseFloat(bubble.dataset.dy);
+                        const speed = Math.sqrt(currentDx * currentDx + currentDy * currentDy);
+                        
+                        const angle = Math.random() * Math.PI * 2;
+                        bubble.dataset.dx = Math.cos(angle) * speed;
+                        bubble.dataset.dy = Math.sin(angle) * speed;
+                    }
+                });
+                
+                setTimeout(() => {
+                    if (!isPaused) {
+                        changeBubbleDirections();
+                    }
+                }, 3000);
+            }
+            
+            function createSpecialBubble(type) {
+                const bubble = document.createElement('div');
+                bubble.classList.add('bubble');
+                bubble.classList.add(type === 'double' ? 'double-bullet' : 'triple-bullet');
+                bubble.textContent = type === 'double' ? '×2' : '×3';
+                bubble.dataset.type = type;
+                
+                const size = type === 'double' ? 50 : 55;
+                bubble.style.width = `${size}px`;
+                bubble.style.height = `${size}px`;
+                
+                const angle = Math.random() * Math.PI * 2;
+                bubble.dataset.dx = Math.cos(angle) * SPECIAL_BUBBLE_SPEED;
+                bubble.dataset.dy = Math.sin(angle) * SPECIAL_BUBBLE_SPEED;
+                
+                return bubble;
+            }
+            
+            function startBubbleAnimation() {
+                if (!isPaused) {
+                    moveBubbles();
+                }
+            }
+            
+            function moveBubbles() {
+                if (!isPaused) {
+                    const bubbles = document.querySelectorAll('.bubble');
+                    const containerWidth = gameContainer.clientWidth;
+                    const containerHeight = gameContainer.clientHeight;
+                    
+                    for (let i = 0; i < bubbles.length; i++) {
+                        const bubble = bubbles[i];
+                        let x = parseFloat(bubble.style.left) || 0;
+                        let y = parseFloat(bubble.style.top) || 0;
+                        let dx = parseFloat(bubble.dataset.dx) || 0;
+                        let dy = parseFloat(bubble.dataset.dy) || 0;
+                        const size = parseFloat(bubble.style.width) || 50;
+                        
+                        const minSpeed = bubble.classList.contains('double-bullet') || bubble.classList.contains('triple-bullet') 
+                            ? (isMobile ? 0.5 : 0.7) 
+                            : (isMobile ? 0.3 : 0.5);
+                            
+                        const currentSpeed = Math.sqrt(dx * dx + dy * dy);
+                        if (currentSpeed < minSpeed) {
+                            const angle = Math.random() * Math.PI * 2;
+                            const speed = bubble.classList.contains('double-bullet') || bubble.classList.contains('triple-bullet') 
+                                ? SPECIAL_BUBBLE_SPEED 
+                                : BUBBLE_SPEED;
+                            dx = Math.cos(angle) * speed;
+                            dy = Math.sin(angle) * speed;
+                            bubble.dataset.dx = dx;
+                            bubble.dataset.dy = dy;
+                        }
+                        
+                        // 边界碰撞检测
+                        if (x <= 0 || x >= containerWidth - size) {
+                            dx = -dx * (0.8 + Math.random() * 0.4);
+                            bubble.dataset.dx = dx;
+                        }
+                        if (y <= 0 || y >= containerHeight - size) {
+                            dy = -dy * (0.8 + Math.random() * 0.4);
+                            bubble.dataset.dy = dy;
+                        }
+                        
+                        x += dx;
+                        y += dy;
+                        
+                        bubble.style.left = `${x}px`;
+                        bubble.style.top = `${y}px`;
+                    }
+                    
+                    animationId = requestAnimationFrame(moveBubbles);
+                    game2State.animationId = animationId;
+                }
+            }
+            
+            function setBulletMultiplier(multiplier) {
+                bulletMultiplier = multiplier;
+                
+                if (multiplier === 1) {
+                    bulletBoostIndicator.style.display = 'none';
+                    if (bulletBoostTimer) {
+                        clearTimeout(bulletBoostTimer);
+                        bulletBoostTimer = null;
+                    }
+                } else {
+                    bulletBoostIndicator.textContent = multiplier === 2 ? '雙倍子彈活性中！分數×2！' : '三倍子彈活性中！分數×3！';
+                    bulletBoostIndicator.className = 'bullet-boost-indicator';
+                    bulletBoostIndicator.classList.add(multiplier === 2 ? 'double' : 'triple');
+                    bulletBoostIndicator.style.display = 'block';
+                    
+                    if (bulletBoostTimer) clearTimeout(bulletBoostTimer);
+                    
+                    bulletBoostTimer = setTimeout(() => {
+                        setBulletMultiplier(1);
+                    }, 10000);
+                    game2State.bulletBoostTimer = bulletBoostTimer;
+                }
+            }
+            
+            function showScoreMultiplierTag(x, y, multiplier) {
+                const tag = document.createElement('div');
+                tag.classList.add('score-multiplier-tag');
+                tag.style.left = `${x}px`;
+                tag.style.top = `${y}px`;
+                tag.textContent = `×${multiplier}`;
+                
+                gameContainer.appendChild(tag);
+                
+                setTimeout(() => {
+                    tag.remove();
+                }, 1000);
+            }
+            
+            function activatePowerup(bubble, multiplier) {
+                if (!bubble || !bubble.parentNode) return;
+                
+                bubble.remove();
+                setBulletMultiplier(multiplier);
+                
+                const bubbleX = parseFloat(bubble.style.left) + bubble.offsetWidth / 2;
+                const bubbleY = parseFloat(bubble.style.top) + bubble.offsetHeight / 2;
+                showScoreMultiplierTag(bubbleX, bubbleY, multiplier);
+            }
+            
+            function fireSingleBullet() {
+                if (isPaused) return;
+                
+                const bulletCount = bulletMultiplier;
+                
+                for (let i = 0; i < bulletCount; i++) {
+                    const bullet = document.createElement('div');
+                    bullet.classList.add('bullet');
+                    
+                    if (bulletMultiplier === 2) {
+                        bullet.classList.add('double');
+                    } else if (bulletMultiplier === 3) {
+                        bullet.classList.add('triple');
+                    }
+                    
+                    const centerX = spaceship.offsetLeft + (spaceship.offsetWidth / 2);
+                    const tipY = spaceship.offsetTop - 2;
+                    const totalOffset = (bulletCount - 1) * 8;
+                    const startOffset = -totalOffset / 2;
+                    const offsetX = startOffset + (i * 8);
+                    
+                    bullet.style.left = `${centerX - 2 + offsetX}px`;
+                    bullet.style.top = `${tipY}px`;
+                    
+                    gameContainer.appendChild(bullet);
+                    
+                    const bulletInterval = setInterval(() => {
+                        if (isPaused || !bullet.parentNode) {
+                            clearInterval(bulletInterval);
+                            if (bullet.parentNode) bullet.remove();
+                            return;
+                        }
+                        
+                        let y = parseFloat(bullet.style.top);
+                        y -= 12;
+                        
+                        if (y < -15) {
+                            clearInterval(bulletInterval);
+                            if (bullet.parentNode) bullet.remove();
+                            return;
+                        }
+                        
+                        // 关键修复：改进碰撞检测
+                        if (checkCollision(bullet)) {
+                            clearInterval(bulletInterval);
+                            if (bullet.parentNode) bullet.remove();
+                            return;
+                        }
+                        
+                        bullet.style.top = `${y}px`;
+                    }, 16);
+                }
+            }
+            
+            function startContinuousFire() {
+                if (fireInterval || isPaused) return;
+                
+                fireSingleBullet();
+                fireInterval = setInterval(fireSingleBullet, FIRE_RATE);
+                game2State.fireInterval = fireInterval;
+            }
+            
+            function stopContinuousFire() {
+                if (fireInterval) {
+                    clearInterval(fireInterval);
+                    fireInterval = null;
+                    game2State.fireInterval = null;
+                }
+            }
+            
+            // 关键修复：改进碰撞检测和关卡切换逻辑
+            function checkCollision(bullet) {
+                if (!bullet.parentNode) return false;
+                
+                const bubbles = document.querySelectorAll('.bubble');
+                const bulletRect = bullet.getBoundingClientRect();
+                const containerRect = gameContainer.getBoundingClientRect();
+                
+                // 改进碰撞检测：使用更精确的矩形检测
+                const bulletLeft = bulletRect.left - containerRect.left;
+                const bulletRight = bulletRect.right - containerRect.left;
+                const bulletTop = bulletRect.top - containerRect.top;
+                const bulletBottom = bulletRect.bottom - containerRect.top;
+                
+                let hitBubble = false;
+                
+                for (let i = 0; i < bubbles.length; i++) {
+                    const bubble = bubbles[i];
+                    if (!bubble.parentNode) continue;
+                    
+                    const bubbleRect = bubble.getBoundingClientRect();
+                    
+                    const bubbleLeft = bubbleRect.left - containerRect.left;
+                    const bubbleRight = bubbleRect.right - containerRect.left;
+                    const bubbleTop = bubbleRect.top - containerRect.top;
+                    const bubbleBottom = bubbleRect.bottom - containerRect.top;
+                    
+                    // 改进碰撞检测算法
+                    const isColliding = (
+                        bulletRight > bubbleLeft + 5 && // 增加边界容差
+                        bulletLeft < bubbleRight - 5 &&
+                        bulletBottom > bubbleTop + 5 &&
+                        bulletTop < bubbleBottom - 5
+                    );
+                    
+                    if (isColliding) {
+                        hitBubble = true;
+                        
+                        if (bubble.dataset.type === 'double') {
+                            activatePowerup(bubble, 2);
+                            break;
+                        }
+                        else if (bubble.dataset.type === 'triple') {
+                            activatePowerup(bubble, 3);
+                            break;
+                        }
+                        else if (bubble.dataset.type === targetType) {
+                            // 关键修复：确保泡泡被正确移除
+                            if (bubble.parentNode) {
+                                bubble.remove();
+                                remainingTargetBubbles--;
+                                
+                                if (remainingTargetBubbles < 0) remainingTargetBubbles = 0;
+                                
+                                const bubbleX = parseFloat(bubble.style.left) + bubble.offsetWidth / 2;
+                                const bubbleY = parseFloat(bubble.style.top) + bubble.offsetHeight / 2;
+                                showScoreMultiplierTag(bubbleX, bubbleY, bulletMultiplier);
+                                
+                                console.log(`击中目标泡泡，剩余: ${remainingTargetBubbles}`); // 调试信息
+                                
+                                // 关键修复：立即检查是否应该进入下一关
+                                checkRoundCompletion();
+                            }
+                            break;
+                        } 
+                        else {
+                            // 关键修改：错误泡泡不消失，只扣分
+                            const roundIndex = currentRound - 1;
+                            roundScores[roundIndex].penalty++;
+                            
+                            const penalty = 5 * bulletMultiplier;
+                            score = Math.max(0, score - penalty);
+                            
+                            const bubbleX = parseFloat(bubble.style.left) + bubble.offsetWidth / 2;
+                            const bubbleY = parseFloat(bubble.style.top) + bubble.offsetHeight / 2;
+                            showPenaltyTag(bubbleX, bubbleY, penalty);
+                            
+                            updateScoreDisplay();
+                            
+                            // 关键修改：错误泡泡不消失，只显示扣分提示
+                            // 泡泡不会被移除，保持原样
+                            break;
+                        }
+                    }
+                }
+                return hitBubble;
+            }
+            
+            // 新增：专门检查回合完成的函数
+            function checkRoundCompletion() {
+                // 双重检查：DOM查询 + 变量检查
+                const targetBubblesInDOM = document.querySelectorAll('.bubble[data-type="' + targetType + '"]');
+                console.log(`DOM中目标泡泡数量: ${targetBubblesInDOM.length}, 变量记录: ${remainingTargetBubbles}`); // 调试信息
+                
+                // 关键修复：使用更宽松的完成条件
+                if (remainingTargetBubbles <= 0 || targetBubblesInDOM.length === 0) {
+                    console.log("检测到回合完成，准备进入下一关"); // 调试信息
+                    
+                    // 立即停止所有游戏活动
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    if (animationId) {
+                        cancelAnimationFrame(animationId);
+                        animationId = null;
+                    }
+                    stopContinuousFire();
+                    
+                    // 清除卡关检测定时器
+                    if (stuckCheckInterval) {
+                        clearInterval(stuckCheckInterval);
+                        stuckCheckInterval = null;
+                    }
+                    
+                    // 清除泡泡补充定时器
+                    if (bubbleReplenishInterval) {
+                        clearInterval(bubbleReplenishInterval);
+                        bubbleReplenishInterval = null;
+                    }
+                    
+                    // 计算分数
+                    const roundIndex = currentRound - 1;
+                    const baseScore = 20 * bulletMultiplier;
+                    roundScores[roundIndex].baseScore = 20;
+                    roundScores[roundIndex].roundTotal = baseScore - (roundScores[roundIndex].penalty * 5);
+                    roundScores[roundIndex].multiplier = bulletMultiplier;
+                    roundScores[roundIndex].finalRoundScore = Math.max(0, roundScores[roundIndex].roundTotal);
+                    
+                    score += roundScores[roundIndex].finalRoundScore;
+                    score = Math.max(0, score);
+                    
+                    updateScoreDisplay();
+                    
+                    // 关键修复：确保UI更新后再切换关卡
+                    setTimeout(() => {
+                        if (currentRound < totalRounds) {
+                            currentRound++;
+                            console.log(`进入第 ${currentRound} 关`); // 调试信息
+                            startGame();
+                        } else {
+                            console.log("所有关卡完成，显示结果"); // 调试信息
+                            showResult();
+                        }
+                    }, 800); // 稍微延长延迟确保稳定性
+                }
+            }
+            
+            function updateScoreDisplay() {
+                currentScore.textContent = score;
+            }
+            
+            function showResult() {
+                // 清除关卡超时安全定时器
+                if (game2State.roundTimeout) {
+                    clearTimeout(game2State.roundTimeout);
+                    game2State.roundTimeout = null;
+                }
+                
+                // 清除卡关检测定时器
+                if (stuckCheckInterval) {
+                    clearInterval(stuckCheckInterval);
+                    stuckCheckInterval = null;
+                }
+                
+                // 清除泡泡补充定时器
+                if (bubbleReplenishInterval) {
+                    clearInterval(bubbleReplenishInterval);
+                    bubbleReplenishInterval = null;
+                }
+                
+                scoreDetailsTable.innerHTML = '';
+                let totalFinalScore = 0;
+                
+                roundScores.forEach(round => {
+                    totalFinalScore += round.finalRoundScore;
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${round.round}</td>
+                        <td>${targetConfig[round.round - 1].chinese}</td>
+                        <td class="positive">+${round.baseScore}</td>
+                        <td class="negative">-${round.penalty * 5}</td>
+                        <td>${round.roundTotal >= 0 ? '+' : ''}${round.roundTotal}</td>
+                        <td class="multiplier">×${round.multiplier}</td>
+                        <td class="positive">${round.finalRoundScore}</td>
+                    `;
+                    scoreDetailsTable.appendChild(row);
+                });
+                
+                finalScore.textContent = totalFinalScore;
+                
+                if (totalFinalScore >= 80) {
+                    congratsText.textContent = '太棒了！你是化學大師！';
+                } else if (totalFinalScore >= 50) {
+                    congratsText.textContent = '不錯哦！繼續努力就能成為頂尖玩家！';
+                } else {
+                    congratsText.textContent = '繼續練習，下次一定能取得更好的成績！';
+                }
+                
+                resultModal.style.opacity = 1;
+                resultModal.style.pointerEvents = 'auto';
+            }
+            
+            function clearAllElements(className) {
+                const elements = document.querySelectorAll(`.${className}`);
+                elements.forEach(el => {
+                    if (el.parentNode) el.remove();
+                });
+            }
+            
+            function moveSpaceship(direction) {
+                if (isPaused) return;
+                
+                const containerWidth = gameContainer.clientWidth;
+                const spaceshipWidth = spaceship.offsetWidth;
+                
+                if (direction === 'left' && spaceshipX > 0) {
+                    spaceshipX -= moveSpeed;
+                } else if (direction === 'right' && spaceshipX < containerWidth - spaceshipWidth) {
+                    spaceshipX += moveSpeed;
+                }
+                
+                spaceship.style.left = `${spaceshipX}px`;
+            }
+            
+            // 按钮事件
+            leftBtn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                if (moveInterval) {
+                    clearInterval(moveInterval);
+                    moveInterval = null;
+                }
+                moveInterval = setInterval(() => moveSpaceship('left'), 20);
+                game2State.moveInterval = moveInterval;
+            });
+            
+            rightBtn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                if (moveInterval) {
+                    clearInterval(moveInterval);
+                    moveInterval = null;
+                }
+                moveInterval = setInterval(() => moveSpaceship('right'), 20);
+                game2State.moveInterval = moveInterval;
+            });
+            
+            fireBtn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                startContinuousFire();
+            });
+            
+            // 触摸事件支持
+            leftBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (moveInterval) {
+                    clearInterval(moveInterval);
+                    moveInterval = null;
+                }
+                moveInterval = setInterval(() => moveSpaceship('left'), 20);
+                game2State.moveInterval = moveInterval;
+            });
+            
+            rightBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (moveInterval) {
+                    clearInterval(moveInterval);
+                    moveInterval = null;
+                }
+                moveInterval = setInterval(() => moveSpaceship('right'), 20);
+                game2State.moveInterval = moveInterval;
+            });
+            
+            fireBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                startContinuousFire();
+            });
+            
+            // 触摸结束事件
+            document.addEventListener('touchend', () => {
+                if (moveInterval) {
+                    clearInterval(moveInterval);
+                    moveInterval = null;
+                    game2State.moveInterval = null;
+                }
+                stopContinuousFire();
+            });
+            
+            // 鼠标释放事件
+            document.addEventListener('mouseup', () => {
+                if (moveInterval) {
+                    clearInterval(moveInterval);
+                    moveInterval = null;
+                    game2State.moveInterval = null;
+                }
+                stopContinuousFire();
+            });
+            
+            document.addEventListener('mouseleave', () => {
+                if (moveInterval) {
+                    clearInterval(moveInterval);
+                    moveInterval = null;
+                    game2State.moveInterval = null;
+                }
+                stopContinuousFire();
+            });
+            
+            // 键盘控制 - 使用命名函数以便移除
+            function handleKeyDown(e) {
+                if (e.key === 'ArrowLeft' && !moveInterval && !e.repeat) {
+                    moveInterval = setInterval(() => moveSpaceship('left'), 20);
+                    game2State.moveInterval = moveInterval;
+                } else if (e.key === 'ArrowRight' && !moveInterval && !e.repeat) {
+                    moveInterval = setInterval(() => moveSpaceship('right'), 20);
+                    game2State.moveInterval = moveInterval;
+                } else if ((e.key === ' ' || e.key === 'Enter') && !fireInterval && !e.repeat) {
+                    e.preventDefault();
+                    startContinuousFire();
+                }
+            }
+            
+            function handleKeyUp(e) {
+                if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                    if (moveInterval) {
+                        clearInterval(moveInterval);
+                        moveInterval = null;
+                        game2State.moveInterval = null;
+                    }
+                } else if (e.key === ' ' || e.key === 'Enter') {
+                    stopContinuousFire();
+                }
+            }
+            
+            // 添加键盘事件监听器
+            document.addEventListener('keydown', handleKeyDown);
+            document.addEventListener('keyup', handleKeyUp);
+            
+            // 保存事件处理器以便后续移除
+            game2State.keyDownHandler = handleKeyDown;
+            game2State.keyUpHandler = handleKeyUp;
+            
+            // 重新开始按钮事件
+            document.getElementById('restartBtn').addEventListener('click', function() {
+                resultModal.style.opacity = 0;
+                resultModal.style.pointerEvents = 'none';
+                
+                // 重置游戏状态
+                currentRound = 1;
+                score = 0;
+                roundScores = [
+                    { round: 1, type: 'soluble', baseScore: 0, penalty: 0, roundTotal: 0, multiplier: 1, finalRoundScore: 0 },
+                    { round: 2, type: 'moderate', baseScore: 0, penalty: 0, roundTotal: 0, multiplier: 1, finalRoundScore: 0 },
+                    { round: 3, type: 'insoluble', baseScore: 0, penalty: 0, roundTotal: 0, multiplier: 1, finalRoundScore: 0 },
+                    { round: 4, type: 'soluble', baseScore: 0, penalty: 0, roundTotal: 0, multiplier: 1, finalRoundScore: 0 },
+                    { round: 5, type: 'moderate', baseScore: 0, penalty: 0, roundTotal: 0, multiplier: 1, finalRoundScore: 0 }
+                ];
+                
+                // 重新随机选择三倍子弹回合
+                tripleBulletRounds.length = 0;
+                while (tripleBulletRounds.length < 2) {
+                    const round = Math.floor(Math.random() * 5) + 1;
+                    if (!tripleBulletRounds.includes(round)) {
+                        tripleBulletRounds.push(round);
+                    }
+                }
+                
+                // 开始新游戏
+                startGame();
+            });
+            
+            // 挑战第三关按钮事件
+            nextLevelBtn.addEventListener('click', function() {
+                resetGame2State();
+                document.getElementById('game-screen-2').classList.add('hidden');
+                document.getElementById('game-screen-3').classList.remove('hidden');
+                resetGame3State();
+                initGame3();
+            });
+            
+            // 返回关卡选择按钮事件
+            finalBackToLevelsBtn.addEventListener('click', function() {
+                resetGame2State();
+                document.getElementById('game-screen-2').classList.add('hidden');
+                document.getElementById('level-selection').classList.remove('hidden');
+            });
+            
+            // 开始游戏
+            startGame();
+        }
+
+        // 第三关核心逻辑
+        function resetGame3State() {
+            // 清除所有可能的定时器
+            if (game3State.timerInterval) {
+                clearInterval(game3State.timerInterval);
+                game3State.timerInterval = null;
+            }
+            if (game3State.beatInterval) {
+                clearInterval(game3State.beatInterval);
+                game3State.beatInterval = null;
+            }
+            if (game3State.spawnTimer) {
+                clearInterval(game3State.spawnTimer);
+                game3State.spawnTimer = null;
+            }
+            
+            // 重置游戏状态
+            game3State.isGameOver = false;
+            
+            // 清除游戏元素
+            const capsulesArea = document.getElementById('capsulesArea');
+            capsulesArea.innerHTML = '';
+            
+            // 重置UI状态
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('timerBar').style.width = '100%';
+            document.getElementById('scoreValue').textContent = '0';
+        }
+
+        function initGame3() {
+            // 核心变量
+            const BPM = 100;
+            const beatInterval = 60000 / BPM; 
+            const totalTime = 180; // 3分钟限时
+            let remainingTime = totalTime;
+            let score = 0; // 得分
+            let currentEquation = {}; 
+            let isGameOver = false;
+            let lastUsedIndex = -1; // 记录上一个使用的方程式索引，避免重复
+            let spawnTimer = null; // 胶囊生成计时器
+
+            // DOM元素
+            const timerBar = document.getElementById('timerBar');
+            const scoreValue = document.getElementById('scoreValue');
+            const finalScore = document.getElementById('finalScore3');
+            const equation = document.getElementById('equation');
+            const judgeLine = document.getElementById('judgeLine');
+            const capsulesArea = document.getElementById('capsulesArea');
+            const errorToast = document.getElementById('errorToast');
+            const gameOver = document.getElementById('gameOver');
+            const player = document.getElementById('player');
+            const beatBars = document.querySelectorAll('.beat-bar');
+
+            // 初始化游戏
+            startBeatAnimation();
+            startTimer();
+            initCapsuleClick();
+            generateNewEquation(); // 生成第一个方程式
+
+            // 1. 节拍动画
+            function startBeatAnimation() {
+                let beatIndex = 0;
+                game3State.beatInterval = setInterval(() => {
+                    if (isGameOver) return;
+                    
+                    beatBars.forEach((bar, i) => {
+                        bar.classList.toggle('active', i === beatIndex % 4);
+                    });
+                    beatIndex++;
+                }, beatInterval);
+            }
+
+            // 2. 限时进度条
+            function startTimer() {
+                game3State.timerInterval = setInterval(() => {
+                    if (isGameOver) clearInterval(game3State.timerInterval);
+                    
+                    remainingTime--;
+                    const timerPercent = (remainingTime / totalTime) * 100;
+                    timerBar.style.width = `${timerPercent}%`;
+
+                    if (remainingTime <= 0) {
+                        endGame();
+                    }
+                }, 1000);
+            }
+
+            // 3. 生成胶囊 - 优化：连续生成但控制数量
+            function startSpawningCapsules() {
+                // 清除之前的计时器
+                if (spawnTimer) clearInterval(spawnTimer);
+                
+                // 优化：连续生成胶囊，但控制数量
+                game3State.spawnTimer = setInterval(() => {
+                    if (isGameOver) {
+                        clearInterval(game3State.spawnTimer);
+                        return;
+                    }
+                    
+                    // 限制屏幕上最多同时存在4个胶囊（增加数量）
+                    const existingCapsules = document.querySelectorAll('.capsule');
+                    if (existingCapsules.length >= 4) {
+                        return;
+                    }
+                    
+                    // 根据当前空缺类型生成胶囊
+                    let capsuleTypes;
+                    if (currentEquation.blankType === 'gas' || currentEquation.blankType === 'precipitate') {
+                        // 符号类空缺（↑或↓）
+                        capsuleTypes = [
+                            { type: 'gas', value: '↑', isCorrect: currentEquation.correctValue === '↑' },
+                            { type: 'precipitate', value: '↓', isCorrect: currentEquation.correctValue === '↓' },
+                            { type: '干扰', value: '×', isCorrect: false },
+                            { type: '干扰', value: '≠', isCorrect: false }
+                        ];
+                    } else {
+                        // 计量数空缺
+                        capsuleTypes = [
+                            { type: 'coeff', value: currentEquation.correctValue, isCorrect: true },
+                            { type: 'coeff', value: '1', isCorrect: false },
+                            { type: 'coeff', value: '3', isCorrect: false },
+                            { type: '干扰', value: '↑', isCorrect: false }
+                        ];
+                    }
+
+                    // 随机生成1-2个胶囊（增加生成数量）
+                    const numCapsules = Math.random() > 0.7 ? 2 : 1;
+                    for (let i = 0; i < numCapsules; i++) {
+                        const randomCapsule = capsuleTypes[Math.floor(Math.random() * capsuleTypes.length)];
+                        createCapsule(randomCapsule);
+                    }
+                }, 800); // 从1200ms减少到800ms，增加生成频率
+            }
+
+            // 创建胶囊并设置下落
+            function createCapsule(data) {
+                const capsule = document.createElement('div');
+                capsule.className = `capsule ${data.type}`;
+                capsule.textContent = data.value;
+                capsule.dataset.correct = data.isCorrect;
+                capsule.dataset.value = data.value;
+
+                // 随机水平位置
+                const maxLeft = capsulesArea.offsetWidth - 45;
+                const left = Math.random() * maxLeft;
+                capsule.style.left = `${left}px`;
+                capsule.style.top = '-60px';
+
+                capsulesArea.appendChild(capsule);
+
+                // 下落速度
+                const moveDistance = (capsulesArea.offsetHeight + 60) / 40;
+                const moveInterval = setInterval(() => {
+                    if (isGameOver || !capsulesArea.contains(capsule)) {
+                        clearInterval(moveInterval);
+                        return;
+                    }
+
+                    const currentTop = parseFloat(capsule.style.top);
+                    capsule.style.top = `${currentTop + moveDistance}px`;
+
+                    // 超过判定线过远 → Miss
+                    const capsuleRect = capsule.getBoundingClientRect();
+                    const lineRect = judgeLine.getBoundingClientRect();
+                    if (currentTop > lineRect.top + 50) {
+                        showJudgeFeedback(capsule, 'miss');
+                        clearInterval(moveInterval);
+                        setTimeout(() => {
+                            createParticles(capsule);
+                            capsule.remove();
+                        }, 300);
+                    }
+                }, 70);
+            }
+
+            // 4. 胶囊点击判定
+            function initCapsuleClick() {
+                capsulesArea.addEventListener('click', (e) => {
+                    if (!e.target.classList.contains('capsule') || isGameOver) return;
+                    
+                    const capsule = e.target;
+                    const capsuleRect = capsule.getBoundingClientRect();
+                    const lineRect = judgeLine.getBoundingClientRect();
+                    
+                    // 节奏判定
+                    const distance = Math.abs(capsuleRect.top - lineRect.top);
+                    let judgeResult;
+                    
+                    if (distance < 15) judgeResult = 'perfect';
+                    else if (distance < 30) judgeResult = 'great';
+                    else if (distance < 50) judgeResult = 'good';
+                    else judgeResult = 'miss';
+
+                    // 检查是否是正确答案
+                    const isCorrect = capsule.dataset.correct === 'true';
+                    
+                    // 如果在判定线附近但答案错误，显示Wrong
+                    if (judgeResult !== 'miss' && !isCorrect) {
+                        judgeResult = 'wrong';
+                    }
+
+                    showJudgeFeedback(capsule, judgeResult);
+
+                    // 有效判定时检查化学正确性
+                    if (['perfect', 'great', 'good', 'wrong'].includes(judgeResult)) {
+                        checkChemistryAnswer(capsule, judgeResult);
+                    }
+
+                    // 粒子效果并移除
+                    createParticles(capsule);
+                    setTimeout(() => capsule.remove(), 300);
+                });
+            }
+
+            // 显示节奏反馈
+            function showJudgeFeedback(capsule, result) {
+                const feedback = document.createElement('div');
+                feedback.className = `judge-feedback ${result}`;
+                feedback.textContent = result.charAt(0).toUpperCase() + result.slice(1);
+                feedback.style.left = `${capsule.offsetLeft + 22.5}px`;
+                feedback.style.top = `${capsule.offsetTop}px`;
+                capsulesArea.appendChild(feedback);
+                
+                setTimeout(() => feedback.classList.add('show'), 10);
+                setTimeout(() => feedback.remove(), 1000);
+            }
+
+            // 5. 化学答案判定
+            function checkChemistryAnswer(capsule, judgeResult) {
+                const isCorrect = capsule.dataset.correct === 'true';
+                
+                if (isCorrect) {
+                    // 正确：加5分
+                    score += 5;
+                    scoreValue.textContent = score;
+                    
+                    // 成功反馈
+                    currentEquation.blankEl.textContent = capsule.dataset.value;
+                    currentEquation.blankEl.classList.add('success');
+                    currentEquation.blankEl.querySelector('.checkmark')?.classList.add('show');
+                    document.getElementById('game-screen-3').classList.add('success');
+
+                    // 短暂延迟后切换新方程式
+                    setTimeout(() => {
+                        resetEquation();
+                        generateNewEquation();
+                    }, 600);
+                } else if (judgeResult === 'wrong') {
+                    // 错误：扣5分
+                    score = Math.max(0, score - 5);
+                    scoreValue.textContent = score;
+                    
+                    // 失败反馈
+                    currentEquation.blankEl.classList.add('error');
+                    player.classList.add('stumble');
+
+                    // 错误提示
+                    errorToast.classList.add('show');
+                    
+                    setTimeout(() => {
+                        errorToast.classList.remove('show');
+                        currentEquation.blankEl.classList.remove('error');
+                        player.classList.remove('stumble');
+                        resetEquation();
+                        generateNewEquation();
+                    }, 600);
+                }
+            }
+
+            // 生成新方程式
+            function generateNewEquation() {
+                // 清空胶囊区域
+                capsulesArea.innerHTML = '';
+                
+                // 方程式数据
+                const equations = [
+                    // 1. 锌与稀硫酸反应（气体符号）
+                    {
+                        parts: [
+                            "Zn", "+", "H₂SO₄(稀)", 
+                            "<span class='reaction-sign'>→</span>", 
+                            "ZnSO₄", "+", "H₂",
+                            {type: "symbol-blank", correct: "↑", isGas: true}
+                        ]
+                    },
+                    // 2. 大理石与盐酸反应（气体符号）
+                    {
+                        parts: [
+                            "CaCO₃", "+", "2HCl", 
+                            "<span class='reaction-sign'>→</span>", 
+                            "CaCl₂", "+", "H₂O", "+", "CO₂",
+                            {type: "symbol-blank", correct: "↑", isGas: true}
+                        ]
+                    },
+                    // 3. 硝酸银与氯化钠反应（沉淀符号）
+                    {
+                        parts: [
+                            "AgNO₃", "+", "NaCl", 
+                            "<span class='reaction-sign'>→</span>", 
+                            "AgCl",
+                            {type: "symbol-blank", correct: "↓", isPrecipitate: true},
+                            "+", "NaNO₃"
+                        ]
+                    },
+                    // 4. 二氧化碳通入澄清石灰水（沉淀符号）
+                    {
+                        parts: [
+                            "CO₂", "+", "Ca(OH)₂", 
+                            "<span class='reaction-sign'>→</span>", 
+                            "CaCO₃",
+                            {type: "symbol-blank", correct: "↓", isPrecipitate: true},
+                            "+", "H₂O"
+                        ]
+                    },
+                    // 5. 加热高锰酸钾制氧气（气体符号）
+                    {
+                        parts: [
+                            "2KMnO₄", 
+                            "<span class='reaction-sign'>△</span>", 
+                            "<span class='reaction-sign'>→</span>", 
+                            "K₂MnO₄", "+", "MnO₂", "+", "O₂",
+                            {type: "symbol-blank", correct: "↑", isGas: true}
+                        ]
+                    },
+                    // 6. 氢氧化钠与硫酸铜反应（沉淀符号）
+                    {
+                        parts: [
+                            "2NaOH", "+", "CuSO₄", 
+                            "<span class='reaction-sign'>→</span>", 
+                            "Cu(OH)₂",
+                            {type: "symbol-blank", correct: "↓", isPrecipitate: true},
+                            "+", "Na₂SO₄"
+                        ]
+                    },
+                    // 7. 铁在氧气中燃烧（计量数）
+                    {
+                        parts: [
+                            "3Fe", "+", 
+                            {type: "coeff-blank", correct: "2"},
+                            "O₂", 
+                            "<span class='reaction-sign'>点燃</span>", 
+                            "<span class='reaction-sign'>→</span>", 
+                            "Fe₃O₄"
+                        ]
+                    },
+                    // 8. 电解水（计量数）
+                    {
+                        parts: [
+                            {type: "coeff-blank", correct: "2"},
+                            "H₂O", 
+                            "<span class='reaction-sign'>通电</span>", 
+                            "<span class='reaction-sign'>→</span>", 
+                            "2H₂↑", "+", "O₂↑"
+                        ]
+                    }
+                ];
+
+                // 确保不重复使用上一个方程式
+                let randomIndex;
+                do {
+                    randomIndex = Math.floor(Math.random() * equations.length);
+                } while (equations.length > 1 && randomIndex === lastUsedIndex);
+                lastUsedIndex = randomIndex;
+                
+                const randomEq = equations[randomIndex];
+                
+                // 清空并生成新方程式
+                equation.style.opacity = "0";
+                setTimeout(() => {
+                    equation.innerHTML = '';
+                    randomEq.parts.forEach(part => {
+                        if (typeof part === 'string') {
+                            const tempDiv = document.createElement('div');
+                            tempDiv.innerHTML = part;
+                            while (tempDiv.firstChild) {
+                                equation.appendChild(tempDiv.firstChild);
+                            }
+                        } else {
+                            const blank = document.createElement('div');
+                            blank.className = `${part.type} blank`;
+                            
+                            const checkmark = document.createElement('div');
+                            checkmark.className = 'checkmark';
+                            checkmark.textContent = '✓';
+                            blank.appendChild(checkmark);
+                            
+                            equation.appendChild(blank);
+                            
+                            currentEquation = {
+                                blankEl: blank,
+                                correctValue: part.correct,
+                                blankType: part.isGas ? 'gas' : part.isPrecipitate ? 'precipitate' : 'coeff'
+                            };
+                        }
+                    });
+                    equation.style.transition = "opacity 0.5s";
+                    equation.style.opacity = "1";
+                    
+                    startSpawningCapsules();
+                }, 300);
+            }
+
+            // 重置方程式状态
+            function resetEquation() {
+                if (currentEquation.blankEl) {
+                    currentEquation.blankEl.textContent = '';
+                    currentEquation.blankEl.classList.remove('success', 'error');
+                    currentEquation.blankEl.querySelector('.checkmark')?.classList.remove('show');
+                }
+                document.getElementById('game-screen-3').classList.remove('success');
+            }
+
+            // 粒子特效
+            function createParticles(capsule) {
+                const rect = capsule.getBoundingClientRect();
+                const areaRect = capsulesArea.getBoundingClientRect();
+                const centerX = rect.left - areaRect.left + 22.5;
+                const centerY = rect.top - areaRect.top + 30;
+                
+                for (let i = 0; i < 10; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    particle.style.backgroundColor = getComputedStyle(capsule).backgroundColor;
+                    
+                    const angle = Math.random() * Math.PI * 2;
+                    const distance = Math.random() * 30 + 10;
+                    particle.style.left = `${centerX}px`;
+                    particle.style.top = `${centerY}px`;
+                    capsulesArea.appendChild(particle);
+                    
+                    setTimeout(() => {
+                        particle.style.transform = `translate(${Math.cos(angle) * distance}px, ${Math.sin(angle) * distance}px)`;
+                        particle.style.opacity = '0';
+                        particle.style.transition = 'all 0.5s';
+                    }, 10);
+                    
+                    setTimeout(() => particle.remove(), 600);
+                }
+            }
+
+            // 游戏结束
+            function endGame() {
+                isGameOver = true;
+                if (spawnTimer) clearInterval(spawnTimer);
+                finalScore.textContent = score;
+                gameOver.style.display = 'flex';
+            }
+        }
+    </script>
+</body>
+</html>
